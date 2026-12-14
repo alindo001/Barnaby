@@ -694,7 +694,16 @@ export function buildMathJetpackLevel(rawLevel: LevelData): LevelData {
     hazards,
     collectibles,
     enemies,
-    parTime: Math.round(54 + progress * 48),
-    threeStarScore: Math.round(7000 + progress * 9000)
+    parTime: Math.max(15, Math.round(worldWidth / 215)),
+    threeStarScore: Math.max(
+      4500,
+      Math.round(
+        (collectibles
+          .filter((c) => c.type === 'coin' || c.type === 'gem' || c.type === 'acorn')
+          .reduce((sum, c) => sum + (c.value || 0), 0) *
+          0.78) /
+          100
+      ) * 100
+    )
   };
 }

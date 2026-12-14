@@ -86,7 +86,7 @@ export const GameOverlay: React.FC<GameOverlayProps> = ({
     return `${m}:${s.toString().padStart(2, '0')}.${ms}`;
   };
 
-  const starsEarned = stats.levelStars[currentLevel.id] || 1;
+  const starsEarned = stats.lastRunStars ?? stats.levelStars[currentLevel.id] ?? 1;
 
   return (
     <div id="game-state-overlay" className="fixed inset-0 z-40 flex items-center justify-center p-3 sm:p-4 bg-slate-950/80 backdrop-blur-sm select-none">
@@ -340,8 +340,8 @@ export const GameOverlay: React.FC<GameOverlayProps> = ({
           <h2 className="text-2xl font-bold tracking-tight text-white mb-1">Level Cleared!</h2>
           <p className="text-xs text-amber-300/80 mb-4">{currentLevel.title}</p>
 
-          {/* Stars */}
-          <div className="flex items-center gap-2 mb-4">
+          {/* Stars Earned This Run */}
+          <div className="flex items-center gap-2 mb-3">
             {[1, 2, 3].map((starIdx) => (
               <Star
                 key={starIdx}
@@ -355,8 +355,24 @@ export const GameOverlay: React.FC<GameOverlayProps> = ({
             ))}
           </div>
 
+          {/* Transparent 2-Star & 3-Star Goals Breakdown */}
+          {stats.lastRunTwoStarScore !== undefined && stats.lastRunThreeStarScore !== undefined && (
+            <div className="w-full bg-slate-950/70 border border-slate-800 rounded-xl px-3 py-2 mb-3.5 text-[11px] flex flex-col gap-1 text-left">
+              <div className="flex items-center justify-between gap-2">
+                <span className={starsEarned >= 2 ? 'text-emerald-300 font-semibold' : 'text-slate-400'}>
+                  {starsEarned >= 2 ? '✓' : '○'} ★★ Goal: 1+ 🌰 &amp; {stats.lastRunTwoStarScore.toLocaleString()}+ pts
+                </span>
+              </div>
+              <div className="flex items-center justify-between gap-2">
+                <span className={starsEarned >= 3 ? 'text-amber-300 font-semibold' : 'text-slate-400'}>
+                  {starsEarned >= 3 ? '✓' : '○'} ★★★ Goal: 3/3 🌰 &amp; {stats.lastRunThreeStarScore.toLocaleString()}+ pts
+                </span>
+              </div>
+            </div>
+          )}
+
           {/* Golden Acorns Found In This Stage */}
-          <div className="w-full bg-amber-950/40 border border-amber-500/40 rounded-xl p-3 mb-4 flex items-center justify-between">
+          <div className="w-full bg-amber-950/40 border border-amber-500/40 rounded-xl p-3 mb-3.5 flex items-center justify-between">
             <div className="flex flex-col text-left">
               <span className="text-[11px] font-bold text-amber-300 uppercase tracking-wider">Golden Acorns Found</span>
               <span className="text-xs text-slate-300">
@@ -384,7 +400,7 @@ export const GameOverlay: React.FC<GameOverlayProps> = ({
           </div>
 
           {/* Stats Breakdown */}
-          <div className="w-full bg-slate-800/60 border border-slate-700/60 rounded-xl p-4 mb-5 grid grid-cols-3 gap-2 text-center text-xs">
+          <div className="w-full bg-slate-800/60 border border-slate-700/60 rounded-xl p-3.5 mb-4 grid grid-cols-3 gap-2 text-center text-xs">
             <div className="flex flex-col items-center">
               <span className="text-slate-400 flex items-center gap-1 mb-1">
                 <Clock size={12} /> Time
@@ -392,6 +408,11 @@ export const GameOverlay: React.FC<GameOverlayProps> = ({
               <span className="font-mono font-bold text-slate-200 text-sm">
                 {formatTime(stats.time)}
               </span>
+              {(stats.lastRunTimeBonus || 0) > 0 && (
+                <span className="text-[10px] font-mono text-emerald-400">
+                  +{stats.lastRunTimeBonus} speed
+                </span>
+              )}
             </div>
 
             <div className="flex flex-col items-center border-x border-slate-700/50 px-2">
@@ -399,7 +420,9 @@ export const GameOverlay: React.FC<GameOverlayProps> = ({
                 <Coins size={12} className="text-yellow-400" /> Items
               </span>
               <span className="font-mono font-bold text-yellow-300 text-sm">
-                {stats.coins + stats.gems}
+                {stats.lastRunItemsCollected !== undefined && stats.lastRunTotalItems !== undefined
+                  ? `${stats.lastRunItemsCollected}/${stats.lastRunTotalItems}`
+                  : stats.coins + stats.gems}
               </span>
             </div>
 

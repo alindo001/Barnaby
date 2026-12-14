@@ -39,6 +39,8 @@ export class GameEngine {
   public currentLevel: LevelData;
   public player: Player;
   public camera: Camera;
+  private cameraLookAheadX: number = 0;
+  private cameraLookAheadY: number = 0;
   public gameState: GameState = 'MENU';
   public transitionState: LevelTransitionState | null = null;
 
@@ -168,6 +170,7 @@ export class GameEngine {
       y: 0,
       targetX: 0,
       targetY: 0,
+      zoom: 1,
       shakeTime: 0,
       shakeIntensity: 0
     };
@@ -385,10 +388,15 @@ export class GameEngine {
     this.stats.coins = (!resetCheckpoints && this.lastCheckpoint?.coins !== undefined) ? this.lastCheckpoint.coins : 0;
     this.stats.gems = (!resetCheckpoints && this.lastCheckpoint?.gems !== undefined) ? this.lastCheckpoint.gems : 0;
     this.stats.acorns = (!resetCheckpoints && this.lastCheckpoint?.acorns !== undefined) ? this.lastCheckpoint.acorns : 0;
+    this.stats.lastRunStars = undefined;
+    this.stats.lastRunTimeBonus = undefined;
+    this.stats.lastRunTwoStarScore = undefined;
+    this.stats.lastRunThreeStarScore = undefined;
+    this.stats.lastRunItemsCollected = undefined;
+    this.stats.lastRunTotalItems = undefined;
     this.stats.hasActiveCheckpoint = !!this.lastCheckpoint;
 
-    this.camera.x = Math.max(0, Math.min(this.currentLevel.worldWidth - this.canvas.width, this.player.x - this.canvas.width / 2));
-    this.camera.y = Math.max(0, Math.min(this.currentLevel.worldHeight - this.canvas.height, this.player.y - this.canvas.height / 2));
+    this.snapCameraToPlayer();
 
     // Clear active inputs before beginning level
     this.input.left = false;
@@ -547,9 +555,8 @@ export class GameEngine {
       });
     }
 
-    // Instantly center camera on the player at the checkpoint
-    this.camera.x = Math.max(0, Math.min(this.currentLevel.worldWidth - this.canvas.width, this.player.x - this.canvas.width / 2));
-    this.camera.y = Math.max(0, Math.min(this.currentLevel.worldHeight - this.canvas.height, this.player.y - this.canvas.height / 2));
+    // Instantly frame camera on the player with forward look-ahead at the checkpoint
+    this.snapCameraToPlayer();
     this.camera.shakeTime = 0;
 
     this.particles.emitSparkles(this.player.x + 12, this.player.y + 16, '#10B981', 20);
@@ -802,18 +809,44 @@ export class GameEngine {
       }
     }
 
-    // Calculate Star Rating (1 to 3 stars)
-    const timeBonus = Math.max(0, Math.floor((60 - this.stats.time) * 20));
+    // Calculate Balanced Time Bonus & Earned 1–3 Star Rating
+    const scoringItems = this.currentLevel.collectibles.filter(
+      (c) => c.type === 'coin' || c.type === 'gem' || c.type === 'acorn'
+    );
+    const collectiblePool = scoringItems.reduce((sum, c) => sum + (c.value || 0), 0);
+    const totalStageAcorns = Math.max(
+      1,
+      scoringItems.filter((c) => c.type === 'acorn').length
+    );
+    const itemsCollected = scoringItems.filter((c) => c.collected).length;
+
+    // Realistic par flight time scaled to stage length (small speed bonus capped at +350 pts)
+    const targetParTime = Math.max(15, Math.round(this.currentLevel.worldWidth / 215));
+    const timeBonus = Math.min(350, Math.max(0, Math.round((targetParTime - this.stats.time) * 25)));
     const totalScore = this.stats.score + timeBonus;
     this.stats.score = totalScore;
 
+    // Dynamic score targets calibrated to each level's actual collectible pool
+    const twoStarScore = Math.max(2500, Math.round((collectiblePool * 0.45) / 100) * 100);
+    const threeStarScore = Math.max(4500, Math.round((collectiblePool * 0.78) / 100) * 100);
+
+    // 1 Star: Stage Cleared
+    // 2 Stars: At least 1 Golden Acorn AND solid collectible/math score (>= twoStarScore)
+    // 3 Stars: All 3 Golden Acorns AND mastery score (>= threeStarScore)
     let stars = 1;
-    if (this.stats.time <= (this.currentLevel.parTime || 30)) {
-      stars++;
+    if (currentRunAcorns >= 1 && totalScore >= twoStarScore) {
+      stars = 2;
+      if (currentRunAcorns >= totalStageAcorns && totalScore >= threeStarScore) {
+        stars = 3;
+      }
     }
-    if (this.stats.score >= (this.currentLevel.threeStarScore || 2000)) {
-      stars++;
-    }
+
+    this.stats.lastRunStars = stars;
+    this.stats.lastRunTimeBonus = timeBonus;
+    this.stats.lastRunTwoStarScore = twoStarScore;
+    this.stats.lastRunThreeStarScore = threeStarScore;
+    this.stats.lastRunItemsCollected = itemsCollected;
+    this.stats.lastRunTotalItems = scoringItems.length;
 
     const currentStars = this.stats.levelStars[this.currentLevel.id] || 0;
     this.stats.levelStars[this.currentLevel.id] = Math.max(currentStars, stars);
@@ -963,16 +996,8 @@ export class GameEngine {
       this.input.jumpPressed = false;
       this.input.jumpReleased = false;
 
-      // Update Camera follow (smooth lerp)
-      const targetCamX = this.player.x - this.canvas.width / 2;
-      const targetCamY = this.player.y - this.canvas.height / 2;
-
-      this.camera.x += (targetCamX - this.camera.x) * 0.08;
-      this.camera.y += (targetCamY - this.camera.y) * 0.08;
-
-      // Clamp camera within world bounds
-      this.camera.x = Math.max(0, Math.min(this.currentLevel.worldWidth - this.canvas.width, this.camera.x));
-      this.camera.y = Math.max(0, Math.min(this.currentLevel.worldHeight - this.canvas.height, this.camera.y));
+      // Update Camera with smooth directional look-ahead & mobile zoom framing
+      this.updateCamera(dt);
 
       if (this.camera.shakeTime > 0) {
         this.camera.shakeTime -= dt;
@@ -1116,8 +1141,116 @@ export class GameEngine {
     }
   }
 
+  private getCameraZoom(): number {
+    const w = this.canvas.width || 800;
+    // Gently zoom out on narrow portrait mobile viewports so more upcoming obstacles are visible
+    if (w < 600) {
+      return Math.max(0.76, Math.min(1, w / 560));
+    }
+    return 1;
+  }
+
+  private getDesiredLookAheadX(viewWorldW: number): number {
+    const isCompactViewport = (this.canvas.width || 800) < 768;
+    const travelDir = Math.abs(this.player.vx) > 0.35
+      ? Math.sign(this.player.vx)
+      : (this.player.facing || 1);
+
+    // Shift camera ahead in travel direction:
+    // Mobile: places character ~26% from trailing edge (~74% sightline ahead)
+    // Desktop: places character ~34% from trailing edge (~66% sightline ahead)
+    const baseOffset = isCompactViewport
+      ? travelDir * (viewWorldW * 0.24)
+      : travelDir * Math.min(200, viewWorldW * 0.16);
+    const velocityLead = Math.max(-45, Math.min(45, this.player.vx * 8));
+    return baseOffset + velocityLead;
+  }
+
+  private clampCameraPosition(camX: number, camY: number, viewWorldW: number, viewWorldH: number): { x: number; y: number } {
+    let clampedX: number;
+    if (this.currentLevel.worldWidth <= viewWorldW) {
+      clampedX = (this.currentLevel.worldWidth - viewWorldW) / 2;
+    } else {
+      clampedX = Math.max(0, Math.min(this.currentLevel.worldWidth - viewWorldW, camX));
+    }
+
+    let clampedY: number;
+    if (this.currentLevel.worldHeight <= viewWorldH) {
+      // On tall portrait mobile screens, place the flight corridor cleanly above bottom touch controls
+      const extraH = viewWorldH - this.currentLevel.worldHeight;
+      clampedY = -Math.min(42, extraH * 0.22);
+    } else {
+      clampedY = Math.max(0, Math.min(this.currentLevel.worldHeight - viewWorldH, camY));
+    }
+
+    return { x: clampedX, y: clampedY };
+  }
+
+  private snapCameraToPlayer() {
+    const zoom = this.getCameraZoom();
+    this.camera.zoom = zoom;
+    const viewWorldW = (this.canvas.width || 800) / zoom;
+    const viewWorldH = (this.canvas.height || 600) / zoom;
+
+    this.cameraLookAheadX = this.getDesiredLookAheadX(viewWorldW);
+    this.cameraLookAheadY = 0;
+
+    const playerCenterX = this.player.x + this.player.width / 2;
+    const playerCenterY = this.player.y + this.player.height / 2;
+    const targetX = playerCenterX + this.cameraLookAheadX - viewWorldW / 2;
+    const targetY = playerCenterY - viewWorldH / 2;
+    const clamped = this.clampCameraPosition(targetX, targetY, viewWorldW, viewWorldH);
+
+    this.camera.x = clamped.x;
+    this.camera.y = clamped.y;
+    this.camera.targetX = clamped.x;
+    this.camera.targetY = clamped.y;
+  }
+
+  private updateCamera(dt: number) {
+    const zoom = this.getCameraZoom();
+    this.camera.zoom = zoom;
+    const viewWorldW = (this.canvas.width || 800) / zoom;
+    const viewWorldH = (this.canvas.height || 600) / zoom;
+
+    const desiredLookAheadX = this.getDesiredLookAheadX(viewWorldW);
+    const desiredLookAheadY = Math.max(-45, Math.min(45, this.player.vy * 6));
+
+    // Smooth, frame-rate-independent look-ahead pan when turning or changing altitude
+    const lookLerpX = 1 - Math.exp(-5.0 * dt);
+    const lookLerpY = 1 - Math.exp(-4.5 * dt);
+    this.cameraLookAheadX += (desiredLookAheadX - this.cameraLookAheadX) * lookLerpX;
+    this.cameraLookAheadY += (desiredLookAheadY - this.cameraLookAheadY) * lookLerpY;
+
+    const playerCenterX = this.player.x + this.player.width / 2;
+    const playerCenterY = this.player.y + this.player.height / 2;
+    const targetCamX = playerCenterX + this.cameraLookAheadX - viewWorldW / 2;
+    const targetCamY = playerCenterY + this.cameraLookAheadY - viewWorldH / 2;
+
+    const followLerpX = 1 - Math.exp(-7.5 * dt);
+    const followLerpY = 1 - Math.exp(-6.5 * dt);
+
+    const nextX = this.camera.x + (targetCamX - this.camera.x) * followLerpX;
+    const nextY = this.camera.y + (targetCamY - this.camera.y) * followLerpY;
+    const clamped = this.clampCameraPosition(nextX, nextY, viewWorldW, viewWorldH);
+
+    this.camera.x = clamped.x;
+    this.camera.y = clamped.y;
+    this.camera.targetX = targetCamX;
+    this.camera.targetY = targetCamY;
+  }
+
   public resize(width: number, height: number) {
     this.canvas.width = width;
     this.canvas.height = height;
+    if (this.player && this.currentLevel) {
+      const zoom = this.getCameraZoom();
+      this.camera.zoom = zoom;
+      const viewWorldW = width / zoom;
+      const viewWorldH = height / zoom;
+      const clamped = this.clampCameraPosition(this.camera.x, this.camera.y, viewWorldW, viewWorldH);
+      this.camera.x = clamped.x;
+      this.camera.y = clamped.y;
+    }
   }
 }

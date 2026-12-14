@@ -56,6 +56,10 @@ export class GameRenderer {
       shakeOffsetX = (Math.random() - 0.5) * camera.shakeIntensity;
       shakeOffsetY = (Math.random() - 0.5) * camera.shakeIntensity;
     }
+    const zoom = camera.zoom || 1;
+    if (zoom !== 1) {
+      ctx.scale(zoom, zoom);
+    }
     ctx.translate(-Math.floor(camera.x + shakeOffsetX), -Math.floor(camera.y + shakeOffsetY));
 
     // 3. Draw Checkpoints

@@ -300,6 +300,7 @@ export interface Camera {
   y: number;
   targetX: number;
   targetY: number;
+  zoom?: number;
   shakeTime: number;
   shakeIntensity: number;
 }
@@ -433,6 +434,12 @@ export interface GameStats {
   mathSolvedCount?: number;
   mathStreak?: number;
   activeMathChallenge?: MathChallengeData | null;
+  lastRunStars?: number;
+  lastRunTimeBonus?: number;
+  lastRunTwoStarScore?: number;
+  lastRunThreeStarScore?: number;
+  lastRunItemsCollected?: number;
+  lastRunTotalItems?: number;
 }
 
 export interface LevelTransitionState {
