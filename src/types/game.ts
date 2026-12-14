@@ -1,4 +1,49 @@
-export type GameState = 'MENU' | 'PLAYING' | 'PAUSED' | 'LEVEL_COMPLETE' | 'GAME_OVER' | 'VICTORY';
+export type GameState = 'MENU' | 'LEVEL_INTRO' | 'PLAYING' | 'PAUSED' | 'MATH_CHALLENGE' | 'LEVEL_COMPLETE' | 'GAME_OVER' | 'VICTORY';
+
+export type MathOperation = 'addition' | 'subtraction' | 'multiplication' | 'division';
+export type MathDifficultySetting = 'auto' | 'easy' | 'medium' | 'hard';
+export type LevelDifficultySetting = 'easy' | 'normal' | 'hard';
+export type MathTimerMode = 'unlimited' | 'timed';
+export type MathAnswerFormat = 'multiple_choice' | 'typed_only';
+export type MathProgressionMode = 'flashcard' | 'progressive';
+
+export interface MathSettings {
+  levelDifficulty: LevelDifficultySetting;
+  progressionMode: MathProgressionMode;
+  difficulty: MathDifficultySetting;
+  timerMode: MathTimerMode;
+  timeLimitSeconds: number; // e.g., 5, 8, 10, 15
+  operations: MathOperation[]; // At least 1 active operation
+  answerFormat: MathAnswerFormat;
+}
+
+export interface MathScoreBreakdown {
+  totalPoints: number;
+  basePoints: number;
+  speedBonus: number;
+  streakBonus: number;
+  operationMultiplier: number;
+  formatMultiplier: number;
+  elapsedSeconds: number;
+  speedLabel: string;
+}
+
+export interface MathChallengeData {
+  id: string;
+  operation: MathOperation;
+  operatorSymbol: '+' | '−' | '×' | '÷';
+  operandA: number;
+  operandB: number;
+  answer: number;
+  choices: number[];
+  difficulty: 'easy' | 'medium' | 'hard';
+  progressionMode: MathProgressionMode;
+  progressionStep: number; // 1..7 mental-math ladder step
+  complexityTier: number; // 1..7 effective mental-math complexity tier
+  attemptNumber: number;
+  timeLimitSeconds: number | null; // null = unlimited time
+  answerFormat: MathAnswerFormat;
+}
 
 export type PlatformType = 'solid' | 'one-way' | 'bouncy' | 'crumbling' | 'ice' | 'anti_grav' | 'phase';
 
@@ -30,7 +75,7 @@ export interface Platform {
   phaseTimeLeft?: number; // Time remaining in current phase state in seconds
 }
 
-export type HazardType = 'spike' | 'lava' | 'saw';
+export type HazardType = 'spike' | 'lava' | 'saw' | 'pipe' | 'tree' | 'crystal_pillar' | 'totem_pillar';
 
 export interface Hazard {
   id: string;
@@ -39,7 +84,8 @@ export interface Hazard {
   width: number;
   height: number;
   type: HazardType;
-  // For moving hazards (like saws)
+  anchor?: 'top' | 'bottom';
+  // For moving hazards (like saws or bobbing pillars)
   vx?: number;
   vy?: number;
   startX?: number;
@@ -65,28 +111,11 @@ export interface Collectible {
   respawnTimer?: number;
 }
 
-export type LaunchDirection = 'left' | 'up-left' | 'up' | 'up-right' | 'right' | 'down' | 'drop';
-
 export type TouchButtonSize = 'normal' | 'large' | 'xl';
 
 export interface TouchControlSettings {
   dpadSize: TouchButtonSize;
   opacity: number; // 0.2 (high translucency) to 1.0 (solid opaque)
-}
-
-export interface LaunchedJetpack {
-  id: string;
-  x: number;
-  y: number;
-  vx: number;
-  vy: number;
-  width: number;
-  height: number;
-  rotation: number;
-  fuel: number;
-  life: number;
-  maxLife: number;
-  isExploding?: boolean;
 }
 
 export interface BlasterBullet {
@@ -177,6 +206,7 @@ export interface Player {
   jetpackFuel: number;
   maxJetpackFuel: number;
   isJetpacking: boolean;
+  mathRefuelFailed?: boolean;
   // Blaster & gadget state
   hasBlaster?: boolean;
   blasterAmmo?: number;
@@ -189,9 +219,6 @@ export interface Player {
   hasShield?: boolean;
   // Prismatic Magnet powerup timer
   magnetTimer?: number;
-  // Double jump state (when not wearing jetpack)
-  canDoubleJump?: boolean;
-  hasDoubleJumped?: boolean;
   // Moving platform riding state
   ridingPlatformId?: string | null;
   ridingPlatformVy?: number;
@@ -351,11 +378,13 @@ export interface LevelData {
   hazards: Hazard[];
   collectibles: Collectible[];
   enemies: Enemy[];
-  launchedJetpacks?: LaunchedJetpack[];
   blasterBullets?: BlasterBullet[];
   enemyProjectiles?: EnemyProjectile[];
   startWithJetpack?: boolean;
   isUnderwater?: boolean;
+  educationalMathRefuel?: boolean;
+  mathDifficulty?: 'easy' | 'medium' | 'hard';
+  jetpackDrainRate?: number;
   requiredAcorns?: number; // Total golden acorns needed across the game to unlock this stage
   parTime?: number; // target time in seconds
   threeStarScore?: number;
@@ -401,6 +430,9 @@ export interface GameStats {
   magnetTimer?: number;
   isTransitioning?: boolean;
   transitionProgress?: number;
+  mathSolvedCount?: number;
+  mathStreak?: number;
+  activeMathChallenge?: MathChallengeData | null;
 }
 
 export interface LevelTransitionState {

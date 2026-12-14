@@ -18,7 +18,7 @@ export const CHARACTERS_META: Record<CharacterType, CharacterMeta> = {
     species: 'Bluebird Adventurer',
     emoji: '🐦',
     tagline: 'The Jetpack Platforming Legend',
-    description: 'The brave and plucky titular hero! Ready to blast through 60 perilous levels with high-octane jetpack thrusters, plasma blasters, and boundless energy.',
+    description: 'The brave and plucky titular hero! Ready to soar through 100 themed levels with high-octane jetpack thrusters, quick mental math, and boundless energy.',
     specialFeatureName: 'Head Crest / Plume',
     specialOptions: [
       { id: 'crest', label: 'Feather Crest' },
@@ -28,7 +28,7 @@ export const CHARACTERS_META: Record<CharacterType, CharacterMeta> = {
   },
   frog: {
     id: 'frog',
-    name: 'Ribbit the Frog',
+    name: 'Rufus the Frog',
     species: 'Treefrog',
     emoji: '🐸',
     tagline: 'Boundless Marsh Hopper',
@@ -43,7 +43,7 @@ export const CHARACTERS_META: Record<CharacterType, CharacterMeta> = {
   },
   axolotl: {
     id: 'axolotl',
-    name: 'Lottie the Axolotl',
+    name: 'Griselda the Axolotl',
     species: 'Axolotl',
     emoji: '🌊',
     tagline: 'Enchanted Aquatic Friend',
@@ -58,7 +58,7 @@ export const CHARACTERS_META: Record<CharacterType, CharacterMeta> = {
   },
   capybara: {
     id: 'capybara',
-    name: 'Chilli the Capybara',
+    name: 'Petunia the Capybara',
     species: 'Capybara',
     emoji: '🦫',
     tagline: 'Supreme Zen Master',

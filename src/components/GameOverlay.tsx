@@ -14,7 +14,10 @@ import {
   VolumeX,
   SlidersHorizontal,
   Flag,
-  Lock
+  Lock,
+  Home,
+  HelpCircle,
+  Maximize
 } from 'lucide-react';
 import { GameState, GameStats, LevelData, TouchButtonSize, CharacterConfig } from '../types/game';
 import { checkLevelUnlockStatus, MAX_POSSIBLE_ACORNS } from '../game/acorns';
@@ -42,6 +45,8 @@ interface GameOverlayProps {
   onOpenCharacterSelect?: () => void;
   onOpenEnemyGallery?: () => void;
   onToggleSound: () => void;
+  onToggleFullscreen?: () => void;
+  onReturnToMenu?: () => void;
   onSetDpadSize?: (size: TouchButtonSize) => void;
   onSetTouchOpacity?: (opacity: number) => void;
 }
@@ -67,10 +72,12 @@ export const GameOverlay: React.FC<GameOverlayProps> = ({
   onOpenCharacterSelect,
   onOpenEnemyGallery,
   onToggleSound,
+  onToggleFullscreen,
+  onReturnToMenu,
   onSetDpadSize,
   onSetTouchOpacity
 }) => {
-  if (gameState === 'PLAYING') return null;
+  if (gameState === 'PLAYING' || gameState === 'MATH_CHALLENGE' || gameState === 'LEVEL_INTRO') return null;
 
   const formatTime = (secs: number) => {
     const m = Math.floor(secs / 60);
@@ -102,18 +109,18 @@ export const GameOverlay: React.FC<GameOverlayProps> = ({
 
       {/* 2. PAUSE MENU */}
       {gameState === 'PAUSED' && (
-        <div className="bg-slate-900 border border-slate-700/80 rounded-2xl max-w-sm w-full p-6 shadow-2xl text-center text-white flex flex-col items-center">
-          <div className="mb-2">
+        <div className="bg-slate-900 border border-slate-700/80 rounded-2xl max-w-sm w-full max-h-[90vh] overflow-y-auto custom-scrollbar p-5 sm:p-6 shadow-2xl text-center text-white flex flex-col items-center">
+          <div className="mb-1.5">
             <BarnabyLogo size="sm" showSubtitle={false} animated={false} />
           </div>
-          <h2 className="text-2xl font-bold tracking-tight mb-1 text-slate-100">Game Paused</h2>
-          <p className="text-xs text-slate-400 mb-6">{currentLevel.title}</p>
+          <h2 className="text-2xl font-bold tracking-tight mb-0.5 text-slate-100">Game Paused</h2>
+          <p className="text-xs text-slate-400 mb-4">{currentLevel.title}</p>
 
-          <div className="w-full flex flex-col gap-2.5">
+          <div className="w-full flex flex-col gap-2">
             <button
               id="btn-resume"
               onClick={onResume}
-              className="w-full py-3 px-4 bg-blue-600 hover:bg-blue-500 text-white font-bold rounded-xl shadow-md flex items-center justify-center gap-2 transition-colors"
+              className="w-full py-3 px-4 bg-blue-600 hover:bg-blue-500 text-white font-bold rounded-xl shadow-md flex items-center justify-center gap-2 transition-colors cursor-pointer"
             >
               <Play size={18} fill="currentColor" />
               <span>Resume Game</span>
@@ -124,7 +131,7 @@ export const GameOverlay: React.FC<GameOverlayProps> = ({
                 <button
                   id="btn-pause-checkpoint"
                   onClick={onRestart}
-                  className="w-full py-2.5 px-4 bg-gradient-to-r from-emerald-600 to-teal-500 hover:from-emerald-500 hover:to-teal-400 text-white font-bold text-sm rounded-xl shadow-md flex items-center justify-center gap-2 transition-all border border-emerald-400/40"
+                  className="w-full py-2.5 px-4 bg-gradient-to-r from-emerald-600 to-teal-500 hover:from-emerald-500 hover:to-teal-400 text-white font-bold text-sm rounded-xl shadow-md flex items-center justify-center gap-2 transition-all border border-emerald-400/40 cursor-pointer"
                 >
                   <Flag size={16} className="text-emerald-200 fill-emerald-200" />
                   <span>Restart at Checkpoint</span>
@@ -133,7 +140,7 @@ export const GameOverlay: React.FC<GameOverlayProps> = ({
                 <button
                   id="btn-pause-restart-beginning"
                   onClick={onRestartFromBeginning || onRestart}
-                  className="w-full py-2 px-4 bg-slate-800 hover:bg-slate-700 text-slate-300 font-medium text-xs rounded-xl border border-slate-700 flex items-center justify-center gap-2 transition-colors"
+                  className="w-full py-2 px-4 bg-slate-800 hover:bg-slate-700 text-slate-300 font-medium text-xs rounded-xl border border-slate-700 flex items-center justify-center gap-2 transition-colors cursor-pointer"
                 >
                   <RotateCcw size={14} />
                   <span>Restart from Beginning</span>
@@ -143,7 +150,7 @@ export const GameOverlay: React.FC<GameOverlayProps> = ({
               <button
                 id="btn-pause-restart"
                 onClick={onRestart}
-                className="w-full py-2.5 px-4 bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-sm rounded-xl border border-slate-700 flex items-center justify-center gap-2 transition-colors"
+                className="w-full py-2.5 px-4 bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-sm rounded-xl border border-slate-700 flex items-center justify-center gap-2 transition-colors cursor-pointer"
               >
                 <RotateCcw size={16} />
                 <span>Restart Level</span>
@@ -153,22 +160,31 @@ export const GameOverlay: React.FC<GameOverlayProps> = ({
             <button
               id="btn-pause-levels"
               onClick={onOpenLevelSelect}
-              className="w-full py-2.5 px-4 bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-sm rounded-xl border border-slate-700 flex items-center justify-center gap-2 transition-colors"
+              className="w-full py-2.5 px-4 bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-sm rounded-xl border border-slate-700 flex items-center justify-center gap-2 transition-colors cursor-pointer"
             >
               <Layers size={16} />
-              <span>Select Level</span>
+              <span>Level Select</span>
             </button>
 
             {onOpenCharacterSelect && (
               <button
                 id="btn-pause-characters"
                 onClick={onOpenCharacterSelect}
-                className="w-full py-2.5 px-4 bg-emerald-950/40 hover:bg-emerald-900/50 text-emerald-300 hover:text-white font-semibold text-sm rounded-xl border border-emerald-600/40 flex items-center justify-center gap-2 transition-colors"
+                className="w-full py-2.5 px-4 bg-emerald-950/40 hover:bg-emerald-900/50 text-emerald-300 hover:text-white font-semibold text-sm rounded-xl border border-emerald-600/40 flex items-center justify-center gap-2 transition-colors cursor-pointer"
               >
                 <Sparkles size={16} className="text-emerald-400" />
-                <span>Change Character</span>
+                <span>Character Locker</span>
               </button>
             )}
+
+            <button
+              id="btn-pause-help"
+              onClick={onOpenHelp}
+              className="w-full py-2.5 px-4 bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-sm rounded-xl border border-slate-700 flex items-center justify-center gap-2 transition-colors cursor-pointer"
+            >
+              <HelpCircle size={16} className="text-cyan-400" />
+              <span>How to Play &amp; Controls</span>
+            </button>
 
             {onOpenEnemyGallery && (
               <button
@@ -188,23 +204,47 @@ export const GameOverlay: React.FC<GameOverlayProps> = ({
 
             {onOpenEditor && (
               <button
-                id="btn-pause-dev-editor"
+                id="btn-pause-admin-controls"
                 onClick={onOpenEditor}
-                className="w-full py-2.5 px-4 bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 hover:text-white font-semibold text-sm rounded-xl border border-amber-500/40 flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                className="w-full py-2.5 px-4 bg-slate-800/90 hover:bg-slate-700 text-amber-300 hover:text-white font-semibold text-sm rounded-xl border border-amber-500/35 flex items-center justify-center gap-2 transition-colors cursor-pointer"
               >
-                <span>🛠️</span>
-                <span>Edit Level in Visual Editor (DEV)</span>
+                <span>🔒</span>
+                <span>Admin Controls</span>
               </button>
             )}
 
-            <button
-              id="btn-pause-sound"
-              onClick={onToggleSound}
-              className="w-full py-2.5 px-4 bg-slate-800 hover:bg-slate-700 text-slate-300 font-medium text-xs rounded-xl border border-slate-700 flex items-center justify-center gap-2 transition-colors"
-            >
-              {soundEnabled ? <Volume2 size={16} /> : <VolumeX size={16} className="text-rose-400" />}
-              <span>{soundEnabled ? 'Mute Audio' : 'Unmute Audio'}</span>
-            </button>
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                id="btn-pause-sound"
+                onClick={onToggleSound}
+                className="w-full py-2.5 px-3 bg-slate-800 hover:bg-slate-700 text-slate-300 font-medium text-xs rounded-xl border border-slate-700 flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+              >
+                {soundEnabled ? <Volume2 size={15} /> : <VolumeX size={15} className="text-rose-400" />}
+                <span>{soundEnabled ? 'Sound On' : 'Muted'}</span>
+              </button>
+
+              {onToggleFullscreen && (
+                <button
+                  id="btn-pause-fullscreen"
+                  onClick={onToggleFullscreen}
+                  className="w-full py-2.5 px-3 bg-slate-800 hover:bg-slate-700 text-slate-300 font-medium text-xs rounded-xl border border-slate-700 flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                >
+                  <Maximize size={14} />
+                  <span>Fullscreen</span>
+                </button>
+              )}
+            </div>
+
+            {onReturnToMenu && (
+              <button
+                id="btn-pause-main-menu"
+                onClick={onReturnToMenu}
+                className="w-full py-2.5 px-4 bg-rose-950/45 hover:bg-rose-900/60 text-rose-200 hover:text-white font-bold text-sm rounded-xl border border-rose-500/40 flex items-center justify-center gap-2 transition-colors cursor-pointer"
+              >
+                <Home size={16} />
+                <span>Main Menu</span>
+              </button>
+            )}
 
             {/* Quick Control Options & Translucency */}
             <div className="w-full bg-slate-800/60 p-3 rounded-xl border border-slate-700/60 flex flex-col gap-2.5 text-xs text-left mt-1">
@@ -394,18 +434,9 @@ export const GameOverlay: React.FC<GameOverlayProps> = ({
                   );
                 } else {
                   return (
-                    <div className="flex flex-col gap-2">
-                      <div className="py-2.5 px-3 bg-amber-950/70 border border-amber-500/50 rounded-xl text-amber-300 text-xs flex items-center justify-center gap-2 font-semibold">
-                        <Lock size={14} className="text-amber-400 shrink-0" />
-                        <span>Next Stage Locked: Need {nextStatus.requiredAcorns} 🌰 Acorns (Have {totalAcorns})</span>
-                      </div>
-                      <button
-                        onClick={onRestart}
-                        className="w-full py-2.5 px-4 bg-amber-600 hover:bg-amber-500 text-white font-bold text-xs rounded-xl shadow-md flex items-center justify-center gap-2 transition-all"
-                      >
-                        <RotateCcw size={14} />
-                        <span>Replay to Collect Missing Acorns ({stats.acorns || 0}/3)</span>
-                      </button>
+                    <div className="py-2.5 px-3 bg-amber-950/70 border border-amber-500/50 rounded-xl text-amber-300 text-xs flex items-center justify-center gap-2 font-semibold">
+                      <Lock size={14} className="text-amber-400 shrink-0" />
+                      <span>Next Stage Locked: Need {nextStatus.requiredAcorns} 🌰 Acorns (Have {totalAcorns})</span>
                     </div>
                   );
                 }

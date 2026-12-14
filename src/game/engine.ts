@@ -6,10 +6,11 @@ import {
   InputState, 
   GameStats, 
   GameSettings,
-  LaunchDirection,
   CharacterConfig,
   Enemy,
-  LevelTransitionState
+  LevelTransitionState,
+  MathChallengeData,
+  MathSettings
 } from '../types/game';
 import { INITIAL_LEVELS } from './levels';
 import { PhysicsEngine } from './physics';
@@ -18,6 +19,14 @@ import { GameRenderer } from './renderer';
 import { sound } from './audio';
 import { loadCharacterConfig, saveCharacterConfig } from './characters';
 import { enrichLevelWithAcorns, checkLevelUnlockStatus } from './acorns';
+import {
+  calculateMathScore,
+  generateMathChallenge,
+  getMathQuestionKey,
+  loadMathSettings,
+  MAX_PROGRESSION_STEP,
+  saveMathSettings
+} from './mathChallenge';
 
 export class GameEngine {
   private canvas: HTMLCanvasElement;
@@ -74,6 +83,7 @@ export class GameEngine {
   };
 
   public characterConfig: CharacterConfig = loadCharacterConfig();
+  public mathSettings: MathSettings = loadMathSettings();
 
   private animationFrameId: number | null = null;
   private lastTime: number = 0;
@@ -83,9 +93,6 @@ export class GameEngine {
     y: number;
     hasJetpack: boolean;
     hasShield?: boolean;
-    hasBlaster?: boolean;
-    blasterAmmo?: number;
-    hasSnowCannon?: boolean;
     magnetTimer?: number;
     score?: number;
     coins?: number;
@@ -95,6 +102,12 @@ export class GameEngine {
     defeatedEnemyIds?: Set<string>;
   } | null = null;
   private onStateChangeCallback?: (state: GameState, stats: GameStats) => void;
+  private activeMathChallenge: MathChallengeData | null = null;
+  private mathChallengeAttempt: number = 0;
+  private lastMathKey: string = '';
+  private mathSolvedCount: number = 0;
+  private mathStreak: number = 0;
+  private mathProgressionStep: number = 1;
 
   constructor(canvas: HTMLCanvasElement) {
     this.canvas = canvas;
@@ -118,112 +131,23 @@ export class GameEngine {
       const devOverrides = localStorage.getItem('barnaby_dev_level_overrides');
       if (devOverrides) {
         const parsed = JSON.parse(devOverrides);
-        if (parsed[1] && (parsed[1].worldHeight <= 600 || parsed[1].title?.includes('Runner'))) {
-          delete parsed[1];
-          localStorage.setItem('barnaby_dev_level_overrides', JSON.stringify(parsed));
+        let mutated = false;
+        for (const key of Object.keys(parsed)) {
+          const ov = parsed[key];
+          const numId = Number(key);
+          const isStaleMathStyle =
+            !ov ||
+            !ov.educationalMathRefuel ||
+            !ov.startWithJetpack ||
+            ov.worldHeight !== 700 ||
+            (numId === 1 && !ov.hazards?.some((h: any) => h.type === 'tree' || h.type === 'pipe')) ||
+            (numId === 2 && !ov.hazards?.some((h: any) => h.id === 'l2_v2_crys_top_1'));
+          if (numId >= 1 && numId <= 100 && isStaleMathStyle) {
+            delete parsed[key];
+            mutated = true;
+          }
         }
-        if (parsed[2] && (parsed[2].worldHeight <= 650 || parsed[2].title?.includes('Labyrinth'))) {
-          delete parsed[2];
-          localStorage.setItem('barnaby_dev_level_overrides', JSON.stringify(parsed));
-        }
-        if (parsed[3] && (parsed[3].worldHeight <= 650 || !parsed[3].title?.includes('Blaster'))) {
-          delete parsed[3];
-          localStorage.setItem('barnaby_dev_level_overrides', JSON.stringify(parsed));
-        }
-        if (parsed[4] && (parsed[4].worldHeight <= 650 || !parsed[4].title?.includes('Neon'))) {
-          delete parsed[4];
-          localStorage.setItem('barnaby_dev_level_overrides', JSON.stringify(parsed));
-        }
-        if (parsed[5] && (parsed[5].worldHeight <= 650 || !parsed[5].title?.includes('Matrix Hub') || (parsed[5].platforms && parsed[5].platforms.some((p: any) => p.id === 'l5_term_step1' && p.height > 50)))) {
-          delete parsed[5];
-          localStorage.setItem('barnaby_dev_level_overrides', JSON.stringify(parsed));
-        }
-        if (parsed[6] && (parsed[6].worldHeight <= 650 || !parsed[6].title?.includes('Space Station') || !parsed[6].theme?.name?.includes('Cosmic'))) {
-          delete parsed[6];
-          localStorage.setItem('barnaby_dev_level_overrides', JSON.stringify(parsed));
-        }
-        if (parsed[7] && (parsed[7].worldHeight <= 650 || !parsed[7].title?.includes('Nebula Fortress') || !parsed[7].theme?.name?.includes('Cosmic'))) {
-          delete parsed[7];
-          localStorage.setItem('barnaby_dev_level_overrides', JSON.stringify(parsed));
-        }
-        if (parsed[8] && (parsed[8].worldHeight <= 650 || !parsed[8].title?.includes('Infernal Caldera') || !parsed[8].theme?.name?.includes('Infernal'))) {
-          delete parsed[8];
-          localStorage.setItem('barnaby_dev_level_overrides', JSON.stringify(parsed));
-        }
-        if (parsed[9] && (parsed[9].worldHeight <= 650 || !parsed[9].title?.includes('Borealis Glacier') || !parsed[9].theme?.name?.includes('Glacier'))) {
-          delete parsed[9];
-          localStorage.setItem('barnaby_dev_level_overrides', JSON.stringify(parsed));
-        }
-        if (parsed[10] && (parsed[10].worldHeight <= 650 || (!parsed[10].title?.includes('Citadel') && !parsed[10].title?.includes('Glacier')) || !parsed[10].theme?.name?.includes('Glacier') || (parsed[10].platforms && parsed[10].platforms.some((p: any) => p.id === 'l10_deck_start')))) {
-          delete parsed[10];
-          localStorage.setItem('barnaby_dev_level_overrides', JSON.stringify(parsed));
-        }
-        if (parsed[11] && (parsed[11].worldHeight <= 650 || !parsed[11].title?.includes('Rocketeer') || !parsed[11].theme?.name?.includes('Glacier'))) {
-          delete parsed[11];
-          localStorage.setItem('barnaby_dev_level_overrides', JSON.stringify(parsed));
-        }
-        if (parsed[12] && (parsed[12].worldHeight < 950 || parsed[12].worldWidth < 5100 || !parsed[12].description?.includes('continuous swimming') || !parsed[12].theme?.name?.includes('Deep Sea'))) {
-          delete parsed[12];
-          localStorage.setItem('barnaby_dev_level_overrides', JSON.stringify(parsed));
-        }
-        if (parsed[13] && (parsed[13].worldHeight < 800 || !parsed[13].title?.includes('Citadel') || parsed[13].theme?.id !== 'medieval_castle')) {
-          delete parsed[13];
-          localStorage.setItem('barnaby_dev_level_overrides', JSON.stringify(parsed));
-        }
-        if (parsed[14] && (parsed[14].worldHeight < 800 || !parsed[14].title?.includes('Belfry') || parsed[14].theme?.id !== 'medieval_castle')) {
-          delete parsed[14];
-          localStorage.setItem('barnaby_dev_level_overrides', JSON.stringify(parsed));
-        }
-        if (parsed[15] && (parsed[15].worldHeight < 800 || !parsed[15].title?.includes('Clockwork') || parsed[15].theme?.id !== 'clockwork_core')) {
-          delete parsed[15];
-          localStorage.setItem('barnaby_dev_level_overrides', JSON.stringify(parsed));
-        }
-        if (parsed[16] && (parsed[16].worldHeight < 800 || !parsed[16].title?.includes('Aeronaut') || parsed[16].theme?.id !== 'clockwork_core' || !parsed[16].startWithJetpack)) {
-          delete parsed[16];
-          localStorage.setItem('barnaby_dev_level_overrides', JSON.stringify(parsed));
-        }
-        if (parsed[17] && (parsed[17].worldHeight < 800 || !parsed[17].title?.includes('Prismatic') || parsed[17].theme?.id !== 'prismatic_sanctum')) {
-          delete parsed[17];
-          localStorage.setItem('barnaby_dev_level_overrides', JSON.stringify(parsed));
-        }
-        if (parsed[18] && (parsed[18].worldHeight < 800 || !parsed[18].title?.includes('Prismatic') || parsed[18].theme?.id !== 'prismatic_sanctum' || !parsed[18].startWithJetpack)) {
-          delete parsed[18];
-          localStorage.setItem('barnaby_dev_level_overrides', JSON.stringify(parsed));
-        }
-        if (parsed[19] && (parsed[19].worldHeight < 800 || !parsed[19].title?.includes('Prismatic') || parsed[19].theme?.id !== 'prismatic_sanctum' || !parsed[19].startWithJetpack)) {
-          delete parsed[19];
-          localStorage.setItem('barnaby_dev_level_overrides', JSON.stringify(parsed));
-        }
-        if (parsed[20] && (parsed[20].worldHeight < 800 || !parsed[20].title?.includes('Prismatic') || parsed[20].theme?.id !== 'prismatic_sanctum' || !parsed[20].startWithJetpack)) {
-          delete parsed[20];
-          localStorage.setItem('barnaby_dev_level_overrides', JSON.stringify(parsed));
-        }
-        if (parsed[21] && (parsed[21].worldHeight < 800 || !parsed[21].title?.includes('Great Sandstone Oasis') || parsed[21].theme?.id !== 'twilight_dunes')) {
-          delete parsed[21];
-          localStorage.setItem('barnaby_dev_level_overrides', JSON.stringify(parsed));
-        }
-        if (parsed[22] && (parsed[22].worldHeight < 800 || !parsed[22].title?.includes('Aeronaut') || parsed[22].theme?.id !== 'twilight_dunes' || !parsed[22].startWithJetpack)) {
-          delete parsed[22];
-          localStorage.setItem('barnaby_dev_level_overrides', JSON.stringify(parsed));
-        }
-        if (parsed[23] && (parsed[23].worldHeight < 800 || !parsed[23].title?.includes('Pharaoh') || parsed[23].theme?.id !== 'twilight_dunes')) {
-          delete parsed[23];
-          localStorage.setItem('barnaby_dev_level_overrides', JSON.stringify(parsed));
-        }
-        if (parsed[24] && (!parsed[24].isUnderwater || parsed[24].worldHeight < 800 || !parsed[24].title?.includes('Aquifer'))) {
-          delete parsed[24];
-          localStorage.setItem('barnaby_dev_level_overrides', JSON.stringify(parsed));
-        }
-        if (parsed[25] && (parsed[25].worldHeight < 800 || !parsed[25].title?.includes('Citadel') || parsed[25].theme?.id !== 'twilight_dunes')) {
-          delete parsed[25];
-          localStorage.setItem('barnaby_dev_level_overrides', JSON.stringify(parsed));
-        }
-        if (parsed[26] && !parsed[26].platforms?.some((p: any) => p.id === 'w3_l6_spring_acorn1')) {
-          delete parsed[26];
-          localStorage.setItem('barnaby_dev_level_overrides', JSON.stringify(parsed));
-        }
-        if (parsed[27] && (parsed[27].worldHeight < 800 || !parsed[27].title?.includes('Osiris') || parsed[27].theme?.id !== 'twilight_dunes')) {
-          delete parsed[27];
+        if (mutated) {
           localStorage.setItem('barnaby_dev_level_overrides', JSON.stringify(parsed));
         }
         this.levels = this.levels.map(lvl => parsed[lvl.id] ? parsed[lvl.id] : lvl);
@@ -340,8 +264,6 @@ export class GameEngine {
       invulnerableTimer: 0,
       hasShield: false,
       hasJetpack: false,
-      canDoubleJump: true,
-      hasDoubleJumped: false,
       jetpackFuel: 100,
       maxJetpackFuel: 100,
       isJetpacking: false,
@@ -358,6 +280,12 @@ export class GameEngine {
     this.notifyState();
   }
 
+  public setMathSettings(settings: MathSettings) {
+    this.mathSettings = settings;
+    saveMathSettings(settings);
+    this.notifyState();
+  }
+
   public setOnStateChange(cb: (state: GameState, stats: GameStats) => void) {
     this.onStateChangeCallback = cb;
   }
@@ -371,18 +299,17 @@ export class GameEngine {
         jetpackFuel: this.player ? this.player.jetpackFuel : 100,
         maxJetpackFuel: this.player ? this.player.maxJetpackFuel : 100,
         hasActiveCheckpoint: !!this.lastCheckpoint,
-        hasBlaster: this.player ? !!this.player.hasBlaster : false,
-        blasterAmmo: this.player ? (this.player.blasterAmmo ?? 0) : 0,
-        maxBlasterAmmo: this.player ? (this.player.maxBlasterAmmo ?? 30) : 30,
-        hasSnowCannon: this.player ? !!this.player.hasSnowCannon : false,
         magnetTimer: this.player ? (this.player.magnetTimer ?? 0) : 0,
         isTransitioning: !!(this.transitionState && this.transitionState.active),
-        transitionProgress: this.transitionState ? this.transitionState.progress : 0
+        transitionProgress: this.transitionState ? this.transitionState.progress : 0,
+        mathSolvedCount: this.mathSolvedCount,
+        mathStreak: this.mathStreak,
+        activeMathChallenge: this.activeMathChallenge
       });
     }
   }
 
-  public startLevel(levelIndex: number, resetCheckpoints: boolean = true) {
+  public startLevel(levelIndex: number, resetCheckpoints: boolean = true, showPreLevelSetup: boolean = true) {
     this.currentLevelIndex = Math.max(0, Math.min(this.levels.length - 1, levelIndex));
     this.currentLevel = this.cloneLevel(this.levels[this.currentLevelIndex]);
 
@@ -391,122 +318,21 @@ export class GameEngine {
       const devOverrides = localStorage.getItem('barnaby_dev_level_overrides');
       if (devOverrides) {
         const parsed = JSON.parse(devOverrides);
-        if (parsed[1] && (parsed[1].worldHeight <= 600 || parsed[1].title?.includes('Runner'))) {
-          delete parsed[1];
-          localStorage.setItem('barnaby_dev_level_overrides', JSON.stringify(parsed));
-        }
-        if (parsed[2] && (parsed[2].worldHeight <= 650 || parsed[2].title?.includes('Labyrinth'))) {
-          delete parsed[2];
-          localStorage.setItem('barnaby_dev_level_overrides', JSON.stringify(parsed));
-        }
-        if (parsed[3] && (parsed[3].worldHeight <= 650 || !parsed[3].title?.includes('Blaster'))) {
-          delete parsed[3];
-          localStorage.setItem('barnaby_dev_level_overrides', JSON.stringify(parsed));
-        }
-        if (parsed[4] && (parsed[4].worldHeight <= 650 || !parsed[4].title?.includes('Neon'))) {
-          delete parsed[4];
-          localStorage.setItem('barnaby_dev_level_overrides', JSON.stringify(parsed));
-        }
-        if (parsed[5] && (parsed[5].worldHeight <= 650 || !parsed[5].title?.includes('Matrix Hub') || (parsed[5].platforms && parsed[5].platforms.some((p: any) => p.id === 'l5_term_step1' && p.height > 50)))) {
-          delete parsed[5];
-          localStorage.setItem('barnaby_dev_level_overrides', JSON.stringify(parsed));
-        }
-        if (parsed[6] && (parsed[6].worldHeight <= 650 || !parsed[6].title?.includes('Space Station') || !parsed[6].theme?.name?.includes('Cosmic'))) {
-          delete parsed[6];
-          localStorage.setItem('barnaby_dev_level_overrides', JSON.stringify(parsed));
-        }
-        if (parsed[7] && (parsed[7].worldHeight <= 650 || !parsed[7].title?.includes('Nebula Fortress') || !parsed[7].theme?.name?.includes('Cosmic'))) {
-          delete parsed[7];
-          localStorage.setItem('barnaby_dev_level_overrides', JSON.stringify(parsed));
-        }
-        if (parsed[8] && (parsed[8].worldHeight <= 650 || !parsed[8].title?.includes('Infernal Caldera') || !parsed[8].theme?.name?.includes('Infernal'))) {
-          delete parsed[8];
-          localStorage.setItem('barnaby_dev_level_overrides', JSON.stringify(parsed));
-        }
-        if (parsed[9] && (parsed[9].worldHeight <= 650 || !parsed[9].title?.includes('Borealis Glacier') || !parsed[9].theme?.name?.includes('Glacier'))) {
-          delete parsed[9];
-          localStorage.setItem('barnaby_dev_level_overrides', JSON.stringify(parsed));
-        }
-        if (parsed[10] && (parsed[10].worldHeight <= 650 || (!parsed[10].title?.includes('Citadel') && !parsed[10].title?.includes('Glacier')) || !parsed[10].theme?.name?.includes('Glacier') || (parsed[10].platforms && parsed[10].platforms.some((p: any) => p.id === 'l10_deck_start')))) {
-          delete parsed[10];
-          localStorage.setItem('barnaby_dev_level_overrides', JSON.stringify(parsed));
-        }
-        if (parsed[11] && (parsed[11].worldHeight <= 650 || !parsed[11].title?.includes('Rocketeer') || !parsed[11].theme?.name?.includes('Glacier'))) {
-          delete parsed[11];
-          localStorage.setItem('barnaby_dev_level_overrides', JSON.stringify(parsed));
-        }
-        if (parsed[12] && (parsed[12].worldHeight < 950 || parsed[12].worldWidth < 5100 || !parsed[12].description?.includes('continuous swimming') || !parsed[12].theme?.name?.includes('Deep Sea'))) {
-          delete parsed[12];
-          localStorage.setItem('barnaby_dev_level_overrides', JSON.stringify(parsed));
-        }
-        if (parsed[13] && (parsed[13].worldHeight < 800 || !parsed[13].title?.includes('Citadel') || parsed[13].theme?.id !== 'medieval_castle')) {
-          delete parsed[13];
-          localStorage.setItem('barnaby_dev_level_overrides', JSON.stringify(parsed));
-        }
-        if (parsed[14] && (parsed[14].worldHeight < 800 || !parsed[14].title?.includes('Belfry') || parsed[14].theme?.id !== 'medieval_castle')) {
-          delete parsed[14];
-          localStorage.setItem('barnaby_dev_level_overrides', JSON.stringify(parsed));
-        }
-        if (parsed[15] && (parsed[15].worldHeight < 800 || !parsed[15].title?.includes('Clockwork') || parsed[15].theme?.id !== 'clockwork_core')) {
-          delete parsed[15];
-          localStorage.setItem('barnaby_dev_level_overrides', JSON.stringify(parsed));
-        }
-        if (parsed[16] && (parsed[16].worldHeight < 800 || !parsed[16].title?.includes('Aeronaut') || parsed[16].theme?.id !== 'clockwork_core' || !parsed[16].startWithJetpack)) {
-          delete parsed[16];
-          localStorage.setItem('barnaby_dev_level_overrides', JSON.stringify(parsed));
-        }
-        if (parsed[17] && (parsed[17].worldHeight < 800 || !parsed[17].title?.includes('Prismatic') || parsed[17].theme?.id !== 'prismatic_sanctum')) {
-          delete parsed[17];
-          localStorage.setItem('barnaby_dev_level_overrides', JSON.stringify(parsed));
-        }
-        if (parsed[18] && (parsed[18].worldHeight < 800 || !parsed[18].title?.includes('Prismatic') || parsed[18].theme?.id !== 'prismatic_sanctum' || !parsed[18].startWithJetpack)) {
-          delete parsed[18];
-          localStorage.setItem('barnaby_dev_level_overrides', JSON.stringify(parsed));
-        }
-        if (parsed[19] && (parsed[19].worldHeight < 800 || !parsed[19].title?.includes('Prismatic') || parsed[19].theme?.id !== 'prismatic_sanctum' || !parsed[19].startWithJetpack)) {
-          delete parsed[19];
-          localStorage.setItem('barnaby_dev_level_overrides', JSON.stringify(parsed));
-        }
-        if (parsed[20] && (parsed[20].worldHeight < 800 || !parsed[20].title?.includes('Prismatic') || parsed[20].theme?.id !== 'prismatic_sanctum' || !parsed[20].startWithJetpack)) {
-          delete parsed[20];
-          localStorage.setItem('barnaby_dev_level_overrides', JSON.stringify(parsed));
-        }
-        if (parsed[21] && (parsed[21].worldHeight < 800 || !parsed[21].title?.includes('Great Sandstone Oasis') || parsed[21].theme?.id !== 'twilight_dunes')) {
-          delete parsed[21];
-          localStorage.setItem('barnaby_dev_level_overrides', JSON.stringify(parsed));
-        }
-        if (parsed[22] && (parsed[22].worldHeight < 800 || !parsed[22].title?.includes('Aeronaut') || parsed[22].theme?.id !== 'twilight_dunes' || !parsed[22].startWithJetpack)) {
-          delete parsed[22];
-          localStorage.setItem('barnaby_dev_level_overrides', JSON.stringify(parsed));
-        }
-        if (parsed[23] && (parsed[23].worldHeight < 800 || !parsed[23].title?.includes('Pharaoh') || parsed[23].theme?.id !== 'twilight_dunes')) {
-          delete parsed[23];
-          localStorage.setItem('barnaby_dev_level_overrides', JSON.stringify(parsed));
-        }
-        if (parsed[24] && (!parsed[24].isUnderwater || parsed[24].worldHeight < 800 || !parsed[24].title?.includes('Aquifer'))) {
-          delete parsed[24];
-          localStorage.setItem('barnaby_dev_level_overrides', JSON.stringify(parsed));
-        }
-        if (parsed[25] && (parsed[25].worldHeight < 800 || !parsed[25].title?.includes('Citadel') || parsed[25].theme?.id !== 'twilight_dunes')) {
-          delete parsed[25];
-          localStorage.setItem('barnaby_dev_level_overrides', JSON.stringify(parsed));
-        }
-        if (parsed[26] && !parsed[26].platforms?.some((p: any) => p.id === 'w3_l6_spring_acorn1')) {
-          delete parsed[26];
-          localStorage.setItem('barnaby_dev_level_overrides', JSON.stringify(parsed));
-        }
-        if (parsed[27] && (parsed[27].worldHeight < 800 || !parsed[27].title?.includes('Osiris') || parsed[27].theme?.id !== 'twilight_dunes')) {
-          delete parsed[27];
-          localStorage.setItem('barnaby_dev_level_overrides', JSON.stringify(parsed));
-        }
-        if (parsed[this.currentLevel.id]) {
-          this.currentLevel = this.cloneLevel(parsed[this.currentLevel.id]);
+        const ov = parsed[this.currentLevel.id];
+        if (
+          ov &&
+          ov.educationalMathRefuel &&
+          ov.startWithJetpack &&
+          ov.worldHeight === 700
+        ) {
+          this.currentLevel = this.cloneLevel(ov);
         }
       }
     } catch {}
     
     if (resetCheckpoints) {
       this.lastCheckpoint = null;
+      this.mathProgressionStep = 1;
     }
 
     const startX = (!resetCheckpoints && this.lastCheckpoint) ? this.lastCheckpoint.x : this.currentLevel.playerStart.x;
@@ -514,6 +340,10 @@ export class GameEngine {
 
     this.player = this.createPlayer(startX, startY);
     this.physics.initPlatforms(this.currentLevel);
+    this.activeMathChallenge = null;
+    this.mathChallengeAttempt = 0;
+    this.lastMathKey = '';
+    this.player.mathRefuelFailed = false;
 
     if (this.currentLevel.startWithJetpack || this.currentLevel.category === 'rocketeer' || this.currentLevel.id >= 58) {
       this.player.hasJetpack = true;
@@ -525,10 +355,6 @@ export class GameEngine {
       this.player.respawnY = this.lastCheckpoint.y;
       this.player.hasJetpack = this.lastCheckpoint.hasJetpack;
       this.player.hasShield = this.lastCheckpoint.hasShield ?? false;
-      if (this.lastCheckpoint.hasBlaster) {
-        this.player.hasBlaster = true;
-        this.player.blasterAmmo = this.lastCheckpoint.blasterAmmo ?? 30;
-      }
       if (this.currentLevel.checkpoints) {
         this.currentLevel.checkpoints.forEach(cp => {
           if (Math.abs(cp.x - this.lastCheckpoint!.x) < 50) {
@@ -564,8 +390,29 @@ export class GameEngine {
     this.camera.x = Math.max(0, Math.min(this.currentLevel.worldWidth - this.canvas.width, this.player.x - this.canvas.width / 2));
     this.camera.y = Math.max(0, Math.min(this.currentLevel.worldHeight - this.canvas.height, this.player.y - this.canvas.height / 2));
 
-    this.gameState = 'PLAYING';
+    // Clear active inputs before beginning level
+    this.input.left = false;
+    this.input.right = false;
+    this.input.up = false;
+    this.input.down = false;
+    this.input.jumpPressed = false;
+    this.input.jumpReleased = false;
+
+    this.gameState = (this.currentLevel.educationalMathRefuel && showPreLevelSetup) ? 'LEVEL_INTRO' : 'PLAYING';
     this.notifyState();
+  }
+
+  public beginLevelPlay() {
+    if (this.gameState === 'LEVEL_INTRO') {
+      this.input.left = false;
+      this.input.right = false;
+      this.input.up = false;
+      this.input.down = false;
+      this.input.jumpPressed = false;
+      this.input.jumpReleased = false;
+      this.gameState = 'PLAYING';
+      this.notifyState();
+    }
   }
 
   public respawnAtCheckpoint(restoreLives: boolean = false) {
@@ -583,14 +430,6 @@ export class GameEngine {
       this.player.y = this.lastCheckpoint.y;
       this.player.hasJetpack = this.lastCheckpoint.hasJetpack;
       this.player.hasShield = this.lastCheckpoint.hasShield ?? false;
-      if (this.lastCheckpoint.hasBlaster) {
-        this.player.hasBlaster = true;
-        this.player.blasterAmmo = this.lastCheckpoint.blasterAmmo ?? 30;
-      } else {
-        this.player.hasBlaster = false;
-        this.player.blasterAmmo = 0;
-      }
-      this.player.hasSnowCannon = !!this.lastCheckpoint.hasSnowCannon;
       this.player.magnetTimer = this.lastCheckpoint.magnetTimer ?? 0;
 
       // Revert run stats to the checkpoint snapshot!
@@ -638,22 +477,24 @@ export class GameEngine {
         e.deathTimer = undefined;
       });
 
-      // Reset weapons / powerups unless level inherently starts with them
+      // Reset powerups unless level inherently starts with them
       if (!this.currentLevel.startWithJetpack && this.currentLevel.category !== 'rocketeer' && this.currentLevel.id < 58) {
         this.player.hasJetpack = false;
         this.player.jetpackFuel = 0;
       }
       this.player.hasShield = false;
-      this.player.hasBlaster = false;
-      this.player.blasterAmmo = 0;
     }
 
     this.player.vx = 0;
     this.player.vy = 0;
     this.player.isGrounded = true;
-    this.player.canDoubleJump = true;
-    this.player.hasDoubleJumped = false;
     this.player.invulnerableTimer = 2.0; // 2.0s invulnerability on respawn
+    this.player.mathRefuelFailed = false;
+    this.activeMathChallenge = null;
+    this.mathChallengeAttempt = 0;
+    if (!this.lastCheckpoint) {
+      this.mathProgressionStep = 1;
+    }
 
     if (this.currentLevel.startWithJetpack || this.currentLevel.category === 'rocketeer') {
       this.player.hasJetpack = true;
@@ -792,6 +633,127 @@ export class GameEngine {
     }
   }
 
+  public returnToMenu() {
+    this.input.left = false;
+    this.input.right = false;
+    this.input.up = false;
+    this.input.down = false;
+    this.input.jumpPressed = false;
+    this.input.jumpReleased = false;
+    this.activeMathChallenge = null;
+    this.gameState = 'MENU';
+    this.notifyState();
+  }
+
+  public triggerMathRefuelChallenge() {
+    if (this.gameState !== 'PLAYING' || !this.player || this.player.isDead) return;
+    if (this.activeMathChallenge) return;
+
+    // Clear active inputs so movement keys never stick while typing/clicking the math answer
+    this.input.left = false;
+    this.input.right = false;
+    this.input.up = false;
+    this.input.down = false;
+    this.input.jumpPressed = false;
+    this.input.jumpReleased = false;
+
+    this.mathChallengeAttempt++;
+    const levelDifficulty = this.currentLevel.mathDifficulty || 'easy';
+    const challenge = generateMathChallenge(
+      levelDifficulty,
+      this.mathChallengeAttempt,
+      this.mathSettings,
+      this.lastMathKey,
+      this.mathProgressionStep
+    );
+    this.lastMathKey = getMathQuestionKey(challenge);
+    this.activeMathChallenge = challenge;
+    this.gameState = 'MATH_CHALLENGE';
+
+    sound.playJetpackEmpty();
+    this.notifyState();
+  }
+
+  public resolveMathChallenge(isCorrect: boolean, timedOut: boolean = false, elapsedMs: number = 4000) {
+    if (this.gameState !== 'MATH_CHALLENGE' || !this.player) return;
+
+    const challenge = this.activeMathChallenge;
+    this.activeMathChallenge = null;
+
+    // Clear inputs again so resuming flight starts clean
+    this.input.left = false;
+    this.input.right = false;
+    this.input.up = false;
+    this.input.down = false;
+    this.input.jumpPressed = false;
+    this.input.jumpReleased = false;
+
+    if (isCorrect) {
+      this.player.jetpackFuel = this.player.maxJetpackFuel;
+      this.player.mathRefuelFailed = false;
+      this.player.vy = -4.2; // Gentle upward safety lift so player hovers smoothly after refueling
+      this.player.invulnerableTimer = Math.max(this.player.invulnerableTimer, 1.0);
+
+      this.mathSolvedCount++;
+      this.mathStreak++;
+      const breakdown = challenge
+        ? calculateMathScore(challenge, elapsedMs, this.mathStreak)
+        : {
+            totalPoints: 250,
+            basePoints: 250,
+            speedBonus: 0,
+            streakBonus: 0,
+            operationMultiplier: 1,
+            formatMultiplier: 1,
+            elapsedSeconds: 3,
+            speedLabel: 'Solved'
+          };
+      this.stats.score += breakdown.totalPoints;
+
+      if (this.mathSettings.progressionMode === 'progressive') {
+        this.mathProgressionStep = Math.min(MAX_PROGRESSION_STEP, this.mathProgressionStep + 1);
+      }
+
+      sound.playFuelRefill();
+      this.particles.emitSparkles(this.player.x + this.player.width / 2, this.player.y + this.player.height / 2, '#10B981', 26);
+      this.particles.emitSparkles(this.player.x + this.player.width / 2, this.player.y + this.player.height / 2, '#38BDF8', 18);
+      const popupText =
+        breakdown.speedBonus > 0
+          ? `+${breakdown.totalPoints} (${breakdown.speedLabel} ${breakdown.elapsedSeconds}s)`
+          : `REFUELED! +${breakdown.totalPoints}`;
+      this.particles.addPopup(this.player.x + this.player.width / 2, this.player.y - 16, popupText, '#34D399');
+    } else {
+      // Wrong answer: jetpack engine dies permanently until respawn — player falls to their death!
+      this.player.jetpackFuel = 0;
+      this.player.isJetpacking = false;
+      this.player.mathRefuelFailed = true;
+      this.player.hasShield = false;
+      this.player.vy = Math.max(this.player.vy, 2.5);
+      this.mathStreak = 0;
+
+      if (this.mathSettings.progressionMode === 'progressive') {
+        this.mathProgressionStep = Math.max(1, this.mathProgressionStep - 1);
+      }
+
+      sound.playHit();
+      sound.playJetpackEmpty();
+      if (this.settings.screenShake) {
+        this.camera.shakeTime = 0.28;
+        this.camera.shakeIntensity = 6;
+      }
+      this.particles.emitJetpackSputter(this.player.x + this.player.width / 2, this.player.y + this.player.height * 0.75);
+      this.particles.addPopup(
+        this.player.x + this.player.width / 2,
+        this.player.y - 16,
+        timedOut ? "TIME'S UP! FALLING!" : 'ENGINE DEAD! FALLING!',
+        '#F43F5E'
+      );
+    }
+
+    this.gameState = 'PLAYING';
+    this.notifyState();
+  }
+
   private handlePlayerDeath() {
     this.stats.deaths++;
     this.stats.lives = Math.max(0, this.stats.lives - 1);
@@ -928,8 +890,8 @@ export class GameEngine {
         const maxHold = this.transitionState.holdDuration || 1.8;
         this.transitionState.progress = Math.min(1, this.transitionState.holdTime / maxHold);
 
-        // Allow skipping hold with jump / tap / up / space / shoot
-        if (this.input.jumpPressed || this.input.up || this.input.shootPressed) {
+        // Allow skipping hold with jump / tap / up / space
+        if (this.input.jumpPressed || this.input.up) {
           this.transitionState.holdTime = maxHold;
           this.input.jumpPressed = false;
         }
@@ -981,9 +943,6 @@ export class GameEngine {
           this.lastCheckpoint = {
             ...cp,
             hasShield: this.player ? !!this.player.hasShield : false,
-            hasBlaster: this.player ? this.player.hasBlaster : false,
-            blasterAmmo: this.player ? this.player.blasterAmmo : 0,
-            hasSnowCannon: this.player ? !!this.player.hasSnowCannon : false,
             magnetTimer: this.player ? (this.player.magnetTimer ?? 0) : 0,
             score: this.stats.score,
             coins: this.stats.coins,
@@ -995,26 +954,10 @@ export class GameEngine {
           this.notifyState();
         },
         () => this.handleAcornCollected(),
-        (enemy) => this.handleEnemyDefeated(enemy)
+        (enemy) => this.handleEnemyDefeated(enemy),
+        () => this.triggerMathRefuelChallenge(),
+        this.mathSettings.levelDifficulty
       );
-
-      // Decrement blaster cooldown
-      if (this.player.blasterCooldown && this.player.blasterCooldown > 0) {
-        this.player.blasterCooldown -= dt;
-      }
-      // Decrement snow cannon cooldown
-      if (this.player.snowCannonCooldown && this.player.snowCannonCooldown > 0) {
-        this.player.snowCannonCooldown -= dt;
-      }
-
-      // Continuous rapid fire while button held
-      if (this.input.fire && this.gameState === 'PLAYING') {
-        if (this.player.hasSnowCannon) {
-          this.shootSnowCannon();
-        } else if (this.player.hasBlaster) {
-          this.shootBlaster();
-        }
-      }
 
       // Reset single-frame jump pressed trigger
       this.input.jumpPressed = false;
@@ -1064,6 +1007,11 @@ export class GameEngine {
     const onKeyDown = (e: KeyboardEvent) => {
       sound.unlockAudio();
 
+      // Let the math challenge and pre-level setup modals handle keyboard input cleanly
+      if (this.gameState === 'MATH_CHALLENGE' || this.gameState === 'LEVEL_INTRO') {
+        return;
+      }
+
       // Skip transition hold phase on any key press
       if (this.transitionState && this.transitionState.phase === 'hold') {
         this.transitionState.holdTime = this.transitionState.holdDuration || 1.8;
@@ -1112,73 +1060,6 @@ export class GameEngine {
             this.restartCurrentLevel();
           }
           break;
-        case 'KeyQ':
-          if (this.gameState === 'PLAYING' && this.player.hasJetpack) {
-            if (this.input.up) {
-              this.launchJetpack('up-left');
-            } else {
-              this.launchJetpack('left');
-            }
-          }
-          break;
-        case 'KeyE':
-          if (this.gameState === 'PLAYING' && this.player.hasJetpack) {
-            if (this.input.up) {
-              this.launchJetpack('up-right');
-            } else {
-              this.launchJetpack('right');
-            }
-          }
-          break;
-        case 'KeyZ':
-        case 'KeyC':
-          if (this.gameState === 'PLAYING' && this.player.hasJetpack) {
-            // Take off / unmount jetpack without explosive launch
-            this.launchJetpack('drop');
-          }
-          break;
-        case 'KeyF':
-        case 'KeyJ':
-          this.input.fire = true;
-          if (this.gameState === 'PLAYING') {
-            if (this.player.hasSnowCannon) {
-              this.shootSnowCannon();
-            } else if (this.player.hasBlaster) {
-              this.shootBlaster();
-            }
-          }
-          break;
-        case 'KeyX':
-          if (this.gameState === 'PLAYING') {
-            if (this.player.hasJetpack) {
-              // Contextual directional unmount & launch
-              if (this.input.down) {
-                this.launchJetpack('down');
-              } else if (this.input.up && this.input.left) {
-                this.launchJetpack('up-left');
-              } else if (this.input.up && this.input.right) {
-                this.launchJetpack('up-right');
-              } else if (this.input.up) {
-                this.launchJetpack('up');
-              } else if (this.input.left) {
-                this.launchJetpack('left');
-              } else if (this.input.right) {
-                this.launchJetpack('right');
-              } else if (this.player.facing === 1) {
-                this.launchJetpack('right');
-              } else {
-                this.launchJetpack('left');
-              }
-            } else {
-              this.input.fire = true;
-              if (this.player.hasSnowCannon) {
-                this.shootSnowCannon();
-              } else if (this.player.hasBlaster) {
-                this.shootBlaster();
-              }
-            }
-          }
-          break;
         case 'Escape':
         case 'KeyP':
           if (this.gameState === 'PLAYING') {
@@ -1210,206 +1091,11 @@ export class GameEngine {
         case 'KeyS':
           this.input.down = false;
           break;
-        case 'KeyF':
-        case 'KeyJ':
-        case 'KeyX':
-          this.input.fire = false;
-          break;
       }
     };
 
     window.addEventListener('keydown', onKeyDown);
     window.addEventListener('keyup', onKeyUp);
-  }
-
-  public launchJetpack(direction: LaunchDirection) {
-    if (!this.player || !this.player.hasJetpack || this.player.isDead) return;
-
-    if (direction === 'drop') {
-      // Gently unmount and drop jetpack at feet as collectible
-      const remainingFuel = this.player.jetpackFuel;
-      this.player.hasJetpack = false;
-      this.player.isJetpacking = false;
-      sound.playJetpackLaunch();
-      this.particles.emitSparkles(this.player.x + 12, this.player.y + 16, '#38BDF8', 12);
-      this.particles.addPopup(this.player.x + 12, this.player.y - 12, 'JETPACK UNMOUNTED', '#38BDF8');
-      
-      const dropX = Math.round(this.player.x + (this.player.facing === 1 ? -28 : 28));
-      const dropY = Math.round(this.player.y + 4);
-      this.currentLevel.collectibles.push({
-        id: 'dropped_jp_' + Date.now().toString(36),
-        x: Math.max(20, Math.min(this.currentLevel.worldWidth - 50, dropX)),
-        y: dropY,
-        width: 28,
-        height: 28,
-        type: 'jetpack',
-        value: 500
-      });
-      this.notifyState();
-      return;
-    }
-
-    this.player.hasJetpack = false;
-    this.player.isJetpacking = false;
-
-    let vx = 0;
-    let vy = -14;
-    let rotation = 0;
-
-    switch (direction) {
-      case 'left':
-        vx = -14;
-        vy = -2.5;
-        rotation = -Math.PI / 2;
-        this.player.vx += 4.5; // recoil push right
-        break;
-      case 'up-left':
-        vx = -10;
-        vy = -10;
-        rotation = -Math.PI / 4;
-        this.player.vx += 3.0;
-        this.player.vy += 2.5;
-        break;
-      case 'up':
-        vx = 0;
-        vy = -15;
-        rotation = 0;
-        this.player.vy += 3.5; // recoil push down
-        break;
-      case 'up-right':
-        vx = 10;
-        vy = -10;
-        rotation = Math.PI / 4;
-        this.player.vx -= 3.0;
-        this.player.vy += 2.5;
-        break;
-      case 'right':
-        vx = 14;
-        vy = -2.5;
-        rotation = Math.PI / 2;
-        this.player.vx -= 4.5; // recoil push left
-        break;
-      case 'down':
-        vx = 0;
-        vy = 15;
-        rotation = Math.PI;
-        this.player.vy = -13; // powerful rocket jump boost upward!
-        break;
-    }
-
-    sound.playJetpackLaunch();
-    this.particles.emitJetpackFlame(this.player.x + 12, this.player.y + 16, this.player.facing);
-    this.particles.addPopup(this.player.x + 12, this.player.y - 12, 'UNMOUNT & LAUNCH!', '#38BDF8');
-
-    if (!this.currentLevel.launchedJetpacks) {
-      this.currentLevel.launchedJetpacks = [];
-    }
-
-    this.currentLevel.launchedJetpacks.push({
-      id: 'jp_' + Date.now().toString(36) + '_' + Math.random().toString(36).substring(7),
-      x: this.player.x + (this.player.width - 22) / 2,
-      y: this.player.y + (this.player.height - 26) / 2,
-      vx,
-      vy,
-      width: 22,
-      height: 26,
-      rotation,
-      fuel: this.player.jetpackFuel,
-      life: 0,
-      maxLife: 2.5
-    });
-
-    this.notifyState();
-  }
-
-  // Shoot Rapid-Fire Snowball Cannon (unlimited ammo, high rate of fire)
-  public shootSnowCannon() {
-    if (this.gameState !== 'PLAYING' || !this.player || !this.player.hasSnowCannon) return;
-    if ((this.player.snowCannonCooldown ?? 0) > 0) return;
-
-    this.player.snowCannonCooldown = 0.10; // Rapid ~10 shots/sec stream of snowballs!
-
-    sound.playBlasterShoot();
-
-    if (!this.currentLevel.blasterBullets) {
-      this.currentLevel.blasterBullets = [];
-    }
-
-    const muzzleX = this.player.x + (this.player.facing === 1 ? this.player.width + 8 : -8);
-    const muzzleY = this.player.y + this.player.height * 0.45;
-
-    let vx = this.player.facing * 18;
-    let vy = (Math.random() - 0.5) * 1.5;
-    if (this.input.up && (this.input.left || this.input.right)) {
-      vx = this.player.facing * 13;
-      vy = -13;
-    } else if (this.input.up && !this.input.left && !this.input.right) {
-      vx = (Math.random() - 0.5) * 2;
-      vy = -18;
-    }
-
-    this.currentLevel.blasterBullets.push({
-      id: 'snowball_' + Date.now().toString(36) + '_' + Math.random().toString(36).substring(7),
-      x: muzzleX,
-      y: muzzleY,
-      vx,
-      vy,
-      radius: 6.5,
-      color: '#FFFFFF',
-      life: 0,
-      maxLife: 1.4,
-      isSnowball: true
-    });
-
-    this.notifyState();
-  }
-
-  // Shoot Plasma Blaster weapon
-  public shootBlaster() {
-    if (this.gameState !== 'PLAYING' || !this.player || !this.player.hasBlaster) return;
-    if ((this.player.blasterAmmo ?? 0) <= 0) {
-      sound.playJetpackEmpty();
-      this.particles.addPopup(this.player.x + 12, this.player.y - 12, 'OUT OF AMMO!', '#EF4444');
-      return;
-    }
-    if ((this.player.blasterCooldown ?? 0) > 0) return;
-
-    this.player.blasterAmmo = Math.max(0, (this.player.blasterAmmo ?? 1) - 1);
-    this.player.blasterCooldown = 0.18; // rapid fire plasma shots
-
-    sound.playBlasterShoot();
-
-    if (!this.currentLevel.blasterBullets) {
-      this.currentLevel.blasterBullets = [];
-    }
-
-    const muzzleX = this.player.x + (this.player.facing === 1 ? this.player.width + 6 : -6);
-    const muzzleY = this.player.y + this.player.height * 0.45;
-
-    let vx = this.player.facing * 16;
-    let vy = 0;
-    if (this.input.up && (this.input.left || this.input.right)) {
-      vx = this.player.facing * 12;
-      vy = -12;
-    } else if (this.input.up && !this.input.left && !this.input.right) {
-      vx = 0;
-      vy = -16;
-    }
-
-    this.currentLevel.blasterBullets.push({
-      id: 'bullet_' + Date.now().toString(36) + '_' + Math.random().toString(36).substring(7),
-      x: muzzleX,
-      y: muzzleY,
-      vx,
-      vy,
-      radius: 4,
-      color: '#38BDF8',
-      life: 0,
-      maxLife: 1.2
-    });
-
-    this.particles.emitSparkles(muzzleX, muzzleY, '#38BDF8', 8);
-    this.notifyState();
   }
 
   // Touch controls input setters

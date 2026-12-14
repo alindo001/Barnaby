@@ -2,6 +2,7 @@ import { LevelTheme } from '../types/game';
 
 export const THEMES: Record<string, LevelTheme> = {
   meadow: {
+    id: 'meadow',
     name: 'Green Meadows',
     skyColorTop: '#38BDF8',
     skyColorBottom: '#BAE6FD',
@@ -13,6 +14,7 @@ export const THEMES: Record<string, LevelTheme> = {
     accentColor: '#F59E0B'
   },
   cavern: {
+    id: 'cavern',
     name: 'Crystal Cavern',
     skyColorTop: '#1E1B4B',
     skyColorBottom: '#312E81',
@@ -24,6 +26,7 @@ export const THEMES: Record<string, LevelTheme> = {
     accentColor: '#A855F7'
   },
   lava: {
+    id: 'lava_core',
     name: 'Molten Core',
     skyColorTop: '#450A0A',
     skyColorBottom: '#7F1D1D',
@@ -32,20 +35,24 @@ export const THEMES: Record<string, LevelTheme> = {
     platformFill: '#78350F',
     platformTop: '#D97706',
     platformBorder: '#92400E',
-    accentColor: '#EF4444'
+    accentColor: '#EF4444',
+    magmaGlow: 'rgba(239, 68, 68, 0.45)',
+    emberColor: '#FDE047'
   },
   sky: {
-    name: 'Sky Peaks',
-    skyColorTop: '#701A75',
-    skyColorBottom: '#EC4899',
-    cloudColor: '#F472B6',
-    mountainColor: '#DB2777',
+    id: 'celestial_sky',
+    name: 'Celestial Skyway',
+    skyColorTop: '#3B0764',
+    skyColorBottom: '#F472B6',
+    cloudColor: '#FDE68A',
+    mountainColor: '#BE185D',
     platformFill: '#38BDF8',
     platformTop: '#E0F2FE',
     platformBorder: '#0284C7',
-    accentColor: '#F43F5E'
+    accentColor: '#FBBF24'
   },
   castle: {
+    id: 'medieval_castle',
     name: 'Midnight Citadel',
     skyColorTop: '#0F172A',
     skyColorBottom: '#1E293B',
@@ -57,6 +64,7 @@ export const THEMES: Record<string, LevelTheme> = {
     accentColor: '#FBBF24'
   },
   cyber: {
+    id: 'cyber_station',
     name: 'Neon Cyber-Station',
     skyColorTop: '#050D1A',
     skyColorBottom: '#0F172A',
@@ -65,9 +73,14 @@ export const THEMES: Record<string, LevelTheme> = {
     platformFill: '#1E293B',
     platformTop: '#06B6D4',
     platformBorder: '#0891B2',
-    accentColor: '#38BDF8'
+    accentColor: '#38BDF8',
+    neonCyan: '#38BDF8',
+    neonMagenta: '#EC4899',
+    neonPurple: '#818CF8',
+    gridLineColor: 'rgba(56, 189, 248, 0.3)'
   },
   reef: {
+    id: 'coral_reef',
     name: 'Aquamarine Reef',
     skyColorTop: '#082F49',
     skyColorBottom: '#0284C7',
@@ -76,7 +89,10 @@ export const THEMES: Record<string, LevelTheme> = {
     platformFill: '#0D9488',
     platformTop: '#2DD4BF',
     platformBorder: '#0F766E',
-    accentColor: '#38BDF8'
+    accentColor: '#38BDF8',
+    bioluminescence: '#5EEAD4',
+    bubbleColor: 'rgba(224, 242, 254, 0.72)',
+    coralGlow: 'rgba(244, 114, 182, 0.4)'
   },
   desert: {
     id: 'twilight_dunes',
@@ -91,37 +107,43 @@ export const THEMES: Record<string, LevelTheme> = {
     accentColor: '#06B6D4'
   },
   tundra: {
+    id: 'frostbite_tundra',
     name: 'Frostbite Tundra',
     skyColorTop: '#0C4A6E',
     skyColorBottom: '#38BDF8',
     cloudColor: '#F0F9FF',
-    mountainColor: '#0284C7',
-    platformFill: '#38BDF8',
+    mountainColor: '#0369A1',
+    platformFill: '#0EA5E9',
     platformTop: '#E0F2FE',
     platformBorder: '#0284C7',
-    accentColor: '#38BDF8'
+    accentColor: '#7DD3FC',
+    auroraGreen: 'rgba(52, 211, 153, 0.38)',
+    auroraCyan: 'rgba(56, 189, 248, 0.45)',
+    iceShimmer: '#F0F9FF'
   },
   toxic: {
+    id: 'toxic_bayou',
     name: 'Toxic Bayou',
-    skyColorTop: '#14532D',
-    skyColorBottom: '#15803D',
+    skyColorTop: '#052E16',
+    skyColorBottom: '#166534',
     cloudColor: '#86EFAC',
-    mountainColor: '#166534',
+    mountainColor: '#14532D',
     platformFill: '#3F6212',
     platformTop: '#84CC16',
     platformBorder: '#365314',
-    accentColor: '#A855F7'
+    accentColor: '#A3E635'
   },
   twilight: {
+    id: 'twilight_eclipse',
     name: 'Twilight Eclipse',
-    skyColorTop: '#0F172A',
-    skyColorBottom: '#581C87',
+    skyColorTop: '#0B071E',
+    skyColorBottom: '#4C1D95',
     cloudColor: '#C084FC',
-    mountainColor: '#3B0764',
-    platformFill: '#4C1D95',
+    mountainColor: '#2E1065',
+    platformFill: '#3B0764',
     platformTop: '#A855F7',
-    platformBorder: '#3B0764',
-    accentColor: '#EC4899'
+    platformBorder: '#6B21A8',
+    accentColor: '#F472B6'
   },
   neonNight: {
     id: 'neon_night',
@@ -272,5 +294,128 @@ export const THEMES: Record<string, LevelTheme> = {
     oasisTurquoise: '#22D3EE',   // Pure oasis spring turquoise
     sunColor: '#EA580C',         // Giant glowing twilight desert sun
     duneShadow: '#1A0C06'        // Deep shadow
+  },
+  sunsetOasis: {
+    id: 'sunset_oasis',
+    name: 'Golden Sunset Oasis',
+    skyColorTop: '#2E1065',
+    skyColorBottom: '#EA580C',
+    cloudColor: 'rgba(253, 224, 71, 0.28)',
+    mountainColor: '#7C2D12',
+    platformFill: '#451A03',
+    platformTop: '#FBBF24',
+    platformBorder: '#D97706',
+    accentColor: '#14B8A6',
+    sandGold: '#FDE047',
+    ruinTerracotta: '#EA580C',
+    hieroglyphGold: '#FEF08A',
+    oasisTurquoise: '#2DD4BF',
+    sunColor: '#FDE047',
+    duneShadow: '#290D04'
+  },
+  permafrost: {
+    id: 'permafrost_cavern',
+    name: 'Permafrost Crystal Vault',
+    skyColorTop: '#020B1F',
+    skyColorBottom: '#0E3A5E',
+    cloudColor: '#67E8F9',
+    mountainColor: '#0C2D48',
+    platformFill: '#082032',
+    platformTop: '#A5F3FC',
+    platformBorder: '#06B6D4',
+    accentColor: '#22D3EE',
+    auroraGreen: 'rgba(45, 212, 191, 0.42)',
+    auroraCyan: 'rgba(34, 211, 238, 0.48)',
+    auroraPurple: 'rgba(129, 140, 248, 0.35)',
+    frostGlow: 'rgba(103, 232, 249, 0.5)',
+    iceShimmer: '#ECFEFF'
+  },
+  kelpGrove: {
+    id: 'kelp_grove',
+    name: 'Emerald Kelp Trench',
+    skyColorTop: '#022C22',
+    skyColorBottom: '#0F766E',
+    cloudColor: 'rgba(94, 234, 212, 0.25)',
+    mountainColor: '#115E59',
+    platformFill: '#064E3B',
+    platformTop: '#2DD4BF',
+    platformBorder: '#0D9488',
+    accentColor: '#5EEAD4',
+    bioluminescence: '#34D399',
+    bubbleColor: 'rgba(204, 251, 241, 0.72)',
+    coralGlow: 'rgba(52, 211, 153, 0.42)'
+  },
+  fungalGrove: {
+    id: 'fungal_grove',
+    name: 'Bioluminescent Sporewood',
+    skyColorTop: '#13072E',
+    skyColorBottom: '#1E3A2F',
+    cloudColor: '#A3E635',
+    mountainColor: '#1A1138',
+    platformFill: '#1E1B4B',
+    platformTop: '#A3E635',
+    platformBorder: '#65A30D',
+    accentColor: '#E879F9',
+    geodeGlow: 'rgba(163, 230, 53, 0.38)',
+    sparkleColor: '#D9F99D'
+  },
+  stormPeaks: {
+    id: 'storm_peaks',
+    name: 'Thunderhead Skyway',
+    skyColorTop: '#0F172A',
+    skyColorBottom: '#312E81',
+    cloudColor: '#94A3B8',
+    mountainColor: '#1E1B4B',
+    platformFill: '#1E293B',
+    platformTop: '#FACC15',
+    platformBorder: '#475569',
+    accentColor: '#FDE047'
+  },
+  solarForge: {
+    id: 'solar_forge',
+    name: 'Solar Ember Foundry',
+    skyColorTop: '#1C0A00',
+    skyColorBottom: '#7C2D12',
+    cloudColor: '#FB923C',
+    mountainColor: '#431407',
+    platformFill: '#29150A',
+    platformTop: '#FBBF24',
+    platformBorder: '#EA580C',
+    accentColor: '#FDE047',
+    magmaGlow: 'rgba(251, 146, 60, 0.5)',
+    emberColor: '#FEF08A',
+    brassGear: '#F59E0B'
+  },
+  quantumGrid: {
+    id: 'quantum_grid',
+    name: 'Quantum Hypergrid',
+    skyColorTop: '#030712',
+    skyColorBottom: '#064E3B',
+    cloudColor: '#10B981',
+    mountainColor: '#022C22',
+    platformFill: '#0B1320',
+    platformTop: '#34D399',
+    platformBorder: '#06B6D4',
+    accentColor: '#34D399',
+    neonCyan: '#22D3EE',
+    neonMagenta: '#34D399',
+    neonPurple: '#818CF8',
+    gridLineColor: 'rgba(52, 211, 153, 0.32)'
+  },
+  astralVoid: {
+    id: 'astral_void',
+    name: 'Astral Singularity',
+    skyColorTop: '#03010A',
+    skyColorBottom: '#2E1065',
+    cloudColor: '#F472B6',
+    mountainColor: '#170733',
+    platformFill: '#0F0824',
+    platformTop: '#FDE047',
+    platformBorder: '#A855F7',
+    accentColor: '#FDE047',
+    spaceVoid: '#020008',
+    spaceNebula1: 'rgba(236, 72, 153, 0.28)',
+    spaceNebula2: 'rgba(250, 204, 21, 0.2)',
+    spaceStarColor: '#FEF9C3'
   }
 };

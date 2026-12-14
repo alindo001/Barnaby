@@ -13,9 +13,6 @@ export interface RenderCharacterOptions {
   isGrounded?: boolean;
   isJumping?: boolean;
   vx?: number;
-  hasBlaster?: boolean;
-  blasterAmmo?: number;
-  hasSnowCannon?: boolean;
   hasJetpack?: boolean;
   jetpackFuel?: number;
   maxJetpackFuel?: number;
@@ -36,9 +33,6 @@ export function renderCharacter(opts: RenderCharacterOptions): void {
     isGrounded = p?.isGrounded ?? true,
     isJumping = p?.isJumping ?? false,
     vx = p?.vx ?? 0,
-    hasBlaster = p?.hasBlaster ?? false,
-    blasterAmmo = p?.blasterAmmo ?? 0,
-    hasSnowCannon = p?.hasSnowCannon ?? false,
     hasJetpack = p?.hasJetpack ?? false,
     jetpackFuel = p?.jetpackFuel ?? 100,
     maxJetpackFuel = p?.maxJetpackFuel ?? 100,
@@ -103,39 +97,6 @@ export function renderCharacter(opts: RenderCharacterOptions): void {
 
   // 5. Hat / Headgear
   drawHat(ctx, char, pw, ph, time, vx);
-
-  // 6. Snow Cannon or Blaster Gun
-  if (hasSnowCannon) {
-    const cx = pw / 2 - 2;
-    const cy = 2;
-    // Heavy frosted cannon barrel
-    ctx.fillStyle = '#0F2642';
-    ctx.fillRect(cx, cy - 4, 13, 7);
-    // Frosted muzzle rim
-    ctx.fillStyle = '#BAE6FD';
-    ctx.fillRect(cx + 11, cy - 5, 4, 9);
-    // Glowing cyan emitter tip
-    ctx.fillStyle = '#00F0FF';
-    ctx.fillRect(cx + 14, cy - 3, 2, 5);
-    // Snowflake emblem
-    ctx.fillStyle = '#FFFFFF';
-    ctx.fillRect(cx + 4, cy - 2, 3, 3);
-  } else if (hasBlaster) {
-    const bx = pw / 2 - 2;
-    const by = 2;
-    // Gun barrel
-    ctx.fillStyle = '#1E293B';
-    ctx.fillRect(bx, by - 2, 9, 4);
-    // Metallic slide
-    ctx.fillStyle = '#64748B';
-    ctx.fillRect(bx - 2, by - 4, 8, 4);
-    // Glowing cyan laser emitter
-    ctx.fillStyle = '#38BDF8';
-    ctx.fillRect(bx + 7, by - 1.5, 3, 3);
-    // Energy power cell
-    ctx.fillStyle = blasterAmmo > 0 ? '#38BDF8' : '#64748B';
-    ctx.fillRect(bx, by + 1, 4, 3);
-  }
 
   // Speed aura if active
   if (p && p.speedBoostTimer && p.speedBoostTimer > 0) {

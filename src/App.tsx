@@ -6,12 +6,16 @@ import { TouchControls } from './components/TouchControls';
 import { LevelSelectModal } from './components/LevelSelectModal';
 import { ControlsHelpModal } from './components/ControlsHelpModal';
 import { LevelEditorModal } from './components/LevelEditorModal';
+import { AdminControlsModal } from './components/AdminControlsModal';
 import { CharacterSelectModal } from './components/CharacterSelectModal';
 import { EnemyGalleryModal } from './components/EnemyGalleryModal';
+import { MathChallengeModal } from './components/MathChallengeModal';
+import { LevelSetupModal } from './components/LevelSetupModal';
 import { ErrorBoundary } from './components/ErrorBoundary';
-import { GameState, GameStats, LevelData, InputState, LaunchDirection, TouchButtonSize, CharacterConfig } from './types/game';
+import { GameState, GameStats, LevelData, InputState, TouchButtonSize, CharacterConfig, MathSettings } from './types/game';
 import { sound } from './game/audio';
 import { loadCharacterConfig } from './game/characters';
+import { loadMathSettings } from './game/mathChallenge';
 import { ALL_100_LEVELS } from './game/levels/index';
 
 export default function App() {
@@ -70,9 +74,12 @@ export default function App() {
   const [showLevelSelect, setShowLevelSelect] = useState<boolean>(false);
   const [showHelp, setShowHelp] = useState<boolean>(false);
   const [showEditor, setShowEditor] = useState<boolean>(false);
+  const [showAdminControls, setShowAdminControls] = useState<boolean>(false);
+  const [adminUnlocked, setAdminUnlocked] = useState<boolean>(false);
   const [showCharacterSelect, setShowCharacterSelect] = useState<boolean>(false);
   const [showEnemyGallery, setShowEnemyGallery] = useState<boolean>(false);
   const [characterConfig, setCharacterConfig] = useState<CharacterConfig>(() => loadCharacterConfig());
+  const [mathSettings, setMathSettings] = useState<MathSettings>(() => loadMathSettings());
   const [unlockAllLevels, setUnlockAllLevels] = useState<boolean>(() => {
     try {
       const saved = localStorage.getItem('platformer_game_progress');
@@ -161,6 +168,27 @@ export default function App() {
     }
   }, []);
 
+  const handleBeginLevelPlay = useCallback(() => {
+    sound.unlockAudio();
+    if (engineRef.current) {
+      engineRef.current.beginLevelPlay();
+    }
+  }, []);
+
+  const handleResolveMathChallenge = useCallback((isCorrect: boolean, timedOut?: boolean, elapsedMs?: number) => {
+    sound.unlockAudio();
+    if (engineRef.current) {
+      engineRef.current.resolveMathChallenge(isCorrect, !!timedOut, elapsedMs);
+    }
+  }, []);
+
+  const handleUpdateMathSettings = useCallback((next: MathSettings) => {
+    setMathSettings(next);
+    if (engineRef.current) {
+      engineRef.current.setMathSettings(next);
+    }
+  }, []);
+
   const handleRestart = useCallback(() => {
     sound.unlockAudio();
     if (engineRef.current) {
@@ -228,6 +256,13 @@ export default function App() {
     }
   }, [gameState]);
 
+  const handleReturnToMenu = useCallback(() => {
+    sound.unlockAudio();
+    if (engineRef.current) {
+      engineRef.current.returnToMenu();
+    }
+  }, []);
+
   const handleToggleFullscreen = useCallback(() => {
     if (!containerRef.current) return;
     if (!document.fullscreenElement) {
@@ -254,20 +289,6 @@ export default function App() {
       engineRef.current.startLevel(targetIdx);
     }
     setShowEditor(false);
-  }, []);
-
-  const handleLaunchJetpack = useCallback((direction: LaunchDirection) => {
-    sound.unlockAudio();
-    if (engineRef.current) {
-      engineRef.current.launchJetpack(direction);
-    }
-  }, []);
-
-  const handleShootBlaster = useCallback(() => {
-    sound.unlockAudio();
-    if (engineRef.current) {
-      engineRef.current.shootBlaster();
-    }
   }, []);
 
   const handleSelectCharacter = useCallback((newConfig: CharacterConfig) => {
@@ -333,43 +354,41 @@ export default function App() {
       />
 
       {/* In-Game Active HUD */}
-      {gameState === 'PLAYING' && currentLevel && !stats.isTransitioning && (
+      {(gameState === 'PLAYING' || gameState === 'MATH_CHALLENGE') && currentLevel && !stats.isTransitioning && (
         <GameHUD
           stats={stats}
-          currentLevel={currentLevel}
-          isPaused={false}
-          soundEnabled={soundEnabled}
-          musicEnabled={musicEnabled}
-          dpadSize={dpadSize}
-          onToggleSound={handleToggleSound}
-          onToggleMusic={handleToggleMusic}
-          onRestart={handleRestart}
+          isPaused={gameState === 'MATH_CHALLENGE'}
           onTogglePause={handleTogglePause}
-          onOpenLevelSelect={() => setShowLevelSelect(true)}
-          onOpenHelp={() => setShowHelp(true)}
-          onToggleFullscreen={handleToggleFullscreen}
-          onToggleDpadSize={handleToggleDpadSize}
-          onLaunchJetpack={handleLaunchJetpack}
-          onShootBlaster={handleShootBlaster}
-          onOpenCharacterSelect={() => setShowCharacterSelect(true)}
-          onOpenEnemyGallery={() => setShowEnemyGallery(true)}
-          onOpenEditor={() => setShowEditor(true)}
         />
       )}
 
-      {/* On-Screen Touch Controls (Mobile/Tablet or when touch enabled) */}
-      {(isTouchDevice || gameState === 'PLAYING') && !stats.isTransitioning && (
+      {/* On-Screen Touch Controls (shown only during active play) */}
+      {gameState === 'PLAYING' && !stats.isTransitioning && (
         <TouchControls 
           hasJetpack={stats.hasJetpack} 
-          hasBlaster={stats.hasBlaster}
-          hasSnowCannon={stats.hasSnowCannon}
           dpadSize={dpadSize}
           touchOpacity={touchOpacity}
-          onToggleDpadSize={handleToggleDpadSize}
-          onOpenControlOptions={() => setShowHelp(true)}
-          onLaunchJetpack={handleLaunchJetpack}
-          onShootBlaster={handleShootBlaster}
           onInput={handleTouchInput} 
+        />
+      )}
+
+      {/* Pre-Level Math & Timing Setup Screen */}
+      {gameState === 'LEVEL_INTRO' && currentLevel && !stats.isTransitioning && (
+        <LevelSetupModal
+          level={currentLevel}
+          settings={mathSettings}
+          onChangeSettings={handleUpdateMathSettings}
+          onStartLevel={handleBeginLevelPlay}
+        />
+      )}
+
+      {/* Educational Math Refuel Prompt */}
+      {gameState === 'MATH_CHALLENGE' && stats.activeMathChallenge && (
+        <MathChallengeModal
+          challenge={stats.activeMathChallenge}
+          streak={stats.mathStreak || 0}
+          solvedCount={stats.mathSolvedCount || 0}
+          onResolve={handleResolveMathChallenge}
         />
       )}
 
@@ -392,10 +411,12 @@ export default function App() {
           onNextLevel={handleNextLevel}
           onOpenLevelSelect={() => setShowLevelSelect(true)}
           onOpenHelp={() => setShowHelp(true)}
-          onOpenEditor={() => setShowEditor(true)}
+          onOpenEditor={() => setShowAdminControls(true)}
           onOpenCharacterSelect={() => setShowCharacterSelect(true)}
           onOpenEnemyGallery={() => setShowEnemyGallery(true)}
           onToggleSound={handleToggleSound}
+          onToggleFullscreen={handleToggleFullscreen}
+          onReturnToMenu={handleReturnToMenu}
           onSetDpadSize={handleSetDpadSize}
           onSetTouchOpacity={handleSetTouchOpacity}
         />
@@ -438,8 +459,27 @@ export default function App() {
         />
       )}
 
-      {/* Level Sandbox / Builder Modal (DEV ONLY) */}
-      {showEditor && (
+      {/* Admin Controls Modal (Passcode Protected) */}
+      {showAdminControls && (
+        <AdminControlsModal
+          isUnlocked={adminUnlocked}
+          unlockAllLevels={unlockAllLevels}
+          onUnlock={() => setAdminUnlocked(true)}
+          onLock={() => {
+            setAdminUnlocked(false);
+            setShowEditor(false);
+          }}
+          onOpenLevelBuilder={() => {
+            setShowAdminControls(false);
+            setShowEditor(true);
+          }}
+          onToggleUnlockAll={handleToggleUnlockAll}
+          onClose={() => setShowAdminControls(false)}
+        />
+      )}
+
+      {/* Level Sandbox / Builder Modal (Admin Controls Only) */}
+      {showEditor && adminUnlocked && (
         <ErrorBoundary fallbackName="Level Editor Error" onReset={() => setShowEditor(false)}>
           <LevelEditorModal
             initialLevelIndex={stats.levelIndex}

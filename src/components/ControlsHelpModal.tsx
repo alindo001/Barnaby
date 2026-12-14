@@ -350,22 +350,6 @@ export const ControlsHelpModal: React.FC<ControlsHelpModalProps> = ({
                     <span className="font-mono font-bold text-amber-300">Space / W / ↑</span>
                   </div>
                   <div className="flex items-center justify-between p-1.5 bg-slate-900/60 rounded-lg">
-                    <span className="text-slate-400">Rapid Snow Cannon</span>
-                    <span className="font-mono font-bold text-cyan-300">Hold F / X / Fire</span>
-                  </div>
-                  <div className="flex items-center justify-between p-1.5 bg-slate-900/60 rounded-lg">
-                    <span className="text-slate-400">Shoot Blaster</span>
-                    <span className="font-mono font-bold text-sky-300">F / J or 'FIRE'</span>
-                  </div>
-                  <div className="flex items-center justify-between p-1.5 bg-slate-900/60 rounded-lg">
-                    <span className="text-slate-400">Take Off Jetpack</span>
-                    <span className="font-mono font-bold text-cyan-300">Z / C or 'Take Off'</span>
-                  </div>
-                  <div className="flex items-center justify-between p-1.5 bg-slate-900/60 rounded-lg">
-                    <span className="text-slate-400">Launch Direction</span>
-                    <span className="font-mono font-bold text-cyan-300">Expanding Dial / Q, E, X</span>
-                  </div>
-                  <div className="flex items-center justify-between p-1.5 bg-slate-900/60 rounded-lg">
                     <span className="text-slate-400">Restart / Pause</span>
                     <span className="font-mono font-bold text-slate-200">R / P or Esc</span>
                   </div>
@@ -383,9 +367,9 @@ export const ControlsHelpModal: React.FC<ControlsHelpModalProps> = ({
                       🌰
                     </div>
                     <div>
-                      <div className="font-bold text-amber-300">Golden Acorns & Linear Adventure Progression</div>
+                      <div className="font-bold text-amber-300">Golden Acorns &amp; Tiered World Unlocks</div>
                       <div className="text-slate-300 leading-relaxed text-xs">
-                        Every stage features <strong>3 hidden Golden Acorns</strong> (or Feathers) to collect! Collecting acorns and clearing levels linearly unlocks the next stages up to Level 60. Revisit previously beaten stages anytime via Level Select to collect all 3 acorns.
+                        Every stage features <strong>3 Golden Acorns</strong> to collect. Grab just <strong>1 Acorn</strong> to unlock all of Levels 1–10, then collect more acorns to unlock higher world tiers all the way to Level 100.
                       </div>
                     </div>
                   </div>
@@ -419,64 +403,14 @@ export const ControlsHelpModal: React.FC<ControlsHelpModalProps> = ({
                     </div>
                   </div>
 
-                  <div className="p-2.5 bg-cyan-950/50 rounded-xl border border-cyan-400/60 flex items-start gap-2.5 shadow-sm">
-                    <div className="p-1 bg-cyan-500/20 text-cyan-300 rounded-lg mt-0.5 text-base">
-                      ❄️
-                    </div>
-                    <div>
-                      <div className="font-bold text-cyan-200">Rapid Snowball Cannon (Infinite Ammo)</div>
-                      <div className="text-slate-300 leading-relaxed text-xs">
-                        Introduced in Level 10! Hold down <span className="text-cyan-300 font-semibold font-mono">F / X / Fire</span> (or the touch <strong className="text-cyan-300">HOLD FIRE</strong> button) to unleash an uninterrupted continuous barrage of rapid snowballs (~10 shots/second) with <strong>unlimited ammo</strong>. Shatters enemy projectiles in mid-air and obliterates swarms of Yetis, Drones, and Critters with frost explosions (+300 pts)!
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="p-2.5 bg-purple-950/40 rounded-xl border border-purple-500/50 flex items-start gap-2.5 shadow-sm">
-                    <div className="p-1 bg-purple-500/20 text-purple-300 rounded-lg mt-0.5 text-base">
-                      🧲
-                    </div>
-                    <div>
-                      <div className="font-bold text-purple-300">Prismatic Magnet Power-Up</div>
-                      <div className="text-slate-300 leading-relaxed text-xs">
-                        Equipped in the Prismatic Geode Sanctum! Generates a powerful 300px magnetic attraction field for 20 seconds. Automatically pulls distant coins, sparkling gems, fuel canisters, and Golden Acorns straight to Barnaby with electric purple & cyan tractor arcs!
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="p-2.5 bg-indigo-950/40 rounded-xl border border-indigo-400/50 flex items-start gap-2.5 shadow-sm">
-                    <div className="p-1 bg-indigo-500/20 text-indigo-300 rounded-lg mt-0.5 text-base">
-                      💠
-                    </div>
-                    <div>
-                      <div className="font-bold text-indigo-200">Phase-Shift Disappearing Crystal Floors</div>
-                      <div className="text-slate-300 leading-relaxed text-xs">
-                        Introduced in Level 20's <strong>Prism Core Climax</strong>! Ethereal crystalline platforms that alternate between solid tangible form and translucent immaterial ghost states on a rhythmic pulse. Watch for the <strong>rapid warning strobe</strong> right before a platform phases out, and time your jetpack hover or leap to the alternating solid phase group!
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="p-2.5 bg-sky-950/40 rounded-xl border border-sky-500/40 flex items-start gap-2.5 shadow-sm">
-                    <div className="p-1 bg-sky-500/20 text-sky-400 rounded-lg mt-0.5">
-                      <Zap size={14} />
-                    </div>
-                    <div>
-                      <div className="font-bold text-sky-300">Plasma Blaster Power-Up</div>
-                      <div className="text-slate-300 leading-relaxed text-xs">
-                        Equipped in Level 6 and special secret caches! Press <span className="text-sky-300 font-semibold font-mono">F / J</span> (or the touch <strong className="text-sky-300">FIRE</strong> button) to fire rapid-velocity plasma laser bolts. Blasts down robotic flyer drones and slimes from a distance (+300 pts). Energy cell canisters refill +15 ammo.
-                      </div>
-                    </div>
-                  </div>
-
                   <div className="p-2.5 bg-cyan-950/40 rounded-xl border border-cyan-500/40 flex items-start gap-2.5 shadow-sm">
                     <div className="p-1 bg-cyan-500/20 text-cyan-400 rounded-lg mt-0.5">
                       <Rocket size={14} />
                     </div>
                     <div>
-                      <div className="font-bold text-cyan-300">Jetpack: Unmount & Directional Launch</div>
+                      <div className="font-bold text-cyan-300">Jetpack Flight &amp; Math Refuel</div>
                       <div className="text-slate-300 leading-relaxed text-xs">
-                        Hold <span className="text-amber-300 font-semibold font-mono">Jump</span> in mid-air to fly; fuel recharges on the ground. <br/>
-                        • <strong className="text-cyan-300">Take Off / Drop:</strong> Tap <em>'Drop'</em> in the expanding Launch dial or press <span className="text-amber-300 font-mono">Z/C</span> to smoothly detach the jetpack onto the floor.<br/>
-                        • <strong className="text-cyan-300">Directional Rocket Launch:</strong> Tap the on-screen <span className="text-cyan-300 font-semibold font-mono">Launch</span> button to open the 6-direction aim dial (↖, ↑, ↗, ←, →, ↓) or press <span className="text-amber-300 font-mono">Q, E, or X</span> to unmount and blast the jetpack like a rocket to smash enemies (+500 pts)! Launching downwards also triggers a massive rocket jump recoil.
+                        Hold <span className="text-amber-300 font-semibold font-mono">Jump / Space / W / ↑</span> in mid-air to thrust upward and weave around themed obstacles. When your fuel runs dry mid-air, solve the math problem to refuel to 100%—faster solves and harder arithmetic earn bigger score bonuses!
                       </div>
                     </div>
                   </div>
@@ -524,7 +458,7 @@ export const ControlsHelpModal: React.FC<ControlsHelpModalProps> = ({
                     <div>
                       <div className="font-bold text-slate-200">Playable Characters & Customizer</div>
                       <div className="text-slate-400">
-                        Play as 🐦 <strong className="text-cyan-300">Barnaby</strong> (or friends 🐸 <strong>Ribbit</strong>, 🌊 <strong>Lottie</strong>, and 🦫 <strong>Chilli</strong>)! Personalize their colors, hats, outfits, expressions, and gear in the Character Locker.
+                        Play as 🐦 <strong className="text-cyan-300">Barnaby</strong> (or friends 🐸 <strong>Rufus</strong>, 🌊 <strong>Griselda</strong>, and 🦫 <strong>Petunia</strong>)! Personalize their colors, hats, outfits, expressions, and gear in the Character Locker.
                       </div>
                     </div>
                   </div>

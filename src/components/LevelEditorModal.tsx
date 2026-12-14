@@ -74,7 +74,7 @@ export const LevelEditorModal: React.FC<LevelEditorModalProps> = ({
           delete parsed[2];
           localStorage.setItem('barnaby_dev_level_overrides', JSON.stringify(parsed));
         }
-        if (parsed[3] && (parsed[3].worldHeight <= 650 || !parsed[3].title?.includes('Blaster'))) {
+        if (parsed[3] && parsed[3].worldHeight <= 650) {
           delete parsed[3];
           localStorage.setItem('barnaby_dev_level_overrides', JSON.stringify(parsed));
         }
@@ -194,7 +194,7 @@ export const LevelEditorModal: React.FC<LevelEditorModalProps> = ({
           delete parsed[2];
           localStorage.setItem('barnaby_dev_level_overrides', JSON.stringify(parsed));
         }
-        if (parsed[3] && (parsed[3].worldHeight <= 650 || !parsed[3].title?.includes('Blaster'))) {
+        if (parsed[3] && parsed[3].worldHeight <= 650) {
           delete parsed[3];
           localStorage.setItem('barnaby_dev_level_overrides', JSON.stringify(parsed));
         }
@@ -825,12 +825,6 @@ export const LevelEditorModal: React.FC<LevelEditorModalProps> = ({
         ctx.strokeStyle = '#00F0FF';
         ctx.lineWidth = 2;
         ctx.stroke();
-      } else if (c.type === 'blaster') {
-        // Blaster
-        ctx.fillStyle = '#38BDF8';
-        ctx.fillRect(c.x, c.y + 4, c.width, c.height - 8);
-        ctx.fillStyle = '#0284C7';
-        ctx.fillRect(c.x + 4, c.y + 8, 8, 8);
       }
 
       // Highlight Box

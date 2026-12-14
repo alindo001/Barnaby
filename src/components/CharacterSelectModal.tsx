@@ -22,6 +22,7 @@ import {
   OUTFITS_LIST,
   EXPRESSIONS_LIST
 } from '../game/characters';
+import { CHARACTER_THUMBNAILS } from './characterThumbnails';
 import { renderCharacter } from '../game/characterRenderer';
 
 interface CharacterSelectModalProps {
@@ -207,9 +208,22 @@ export const CharacterSelectModal: React.FC<CharacterSelectModalProps> = ({
                 {isSelected && (
                   <span className="absolute top-1 right-1 w-2 h-2 rounded-full bg-blue-400 shadow-sm" />
                 )}
-                <span className="text-xl sm:text-2xl leading-none">{m.emoji}</span>
-                <span className="text-[11px] sm:text-xs font-bold truncate max-w-full">
-                  {type === 'bird' ? 'Barnaby' : type === 'frog' ? 'Ribbit' : type === 'axolotl' ? 'Lottie' : 'Chilli'}
+                <div
+                  className={`w-11 h-11 sm:w-12 sm:h-12 rounded-xl overflow-hidden border-2 shrink-0 transition-transform ${
+                    isSelected
+                      ? 'border-cyan-400 shadow-md shadow-cyan-500/30 scale-105'
+                      : 'border-slate-700/80 opacity-85'
+                  }`}
+                >
+                  <img
+                    src={CHARACTER_THUMBNAILS[type]}
+                    alt={m.name}
+                    referrerPolicy="no-referrer"
+                    className="w-full h-full object-cover"
+                  />
+                </div>
+                <span className="text-[11px] sm:text-xs font-bold truncate max-w-full mt-0.5">
+                  {type === 'bird' ? 'Barnaby' : type === 'frog' ? 'Rufus' : type === 'axolotl' ? 'Griselda' : 'Petunia'}
                 </span>
                 <span className="hidden sm:inline text-[9px] text-slate-400 truncate max-w-full">
                   {m.species}

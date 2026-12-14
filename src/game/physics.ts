@@ -6,10 +6,11 @@ import {
   Enemy, 
   LevelData, 
   InputState,
-  LaunchedJetpack
+  LevelDifficultySetting
 } from '../types/game';
 import { sound } from './audio';
 import { ParticleSystem } from './particles';
+import { LEVEL_DIFFICULTY_META } from './mathChallenge';
 
 export class PhysicsEngine {
   // Movement Constants
@@ -51,18 +52,26 @@ export class PhysicsEngine {
     onScoreAdd: (pts: number) => void,
     onCheckpointActivated?: (cp: { x: number; y: number; hasJetpack: boolean; hasShield?: boolean }) => void,
     onAcornCollected?: () => void,
-    onEnemyDefeated?: (enemy: Enemy) => void
+    onEnemyDefeated?: (enemy: Enemy) => void,
+    onFuelEmpty?: () => void,
+    levelDifficulty: LevelDifficultySetting = 'normal'
   ) {
     if (player.isDead) return;
 
     this.gameTime += dt;
 
     const fpsRatio = Math.min(2.0, dt * 60);
+    const diffMeta = LEVEL_DIFFICULTY_META[levelDifficulty] || LEVEL_DIFFICULTY_META.normal;
 
-    // Deep Sea / Underwater Physics Detection
-    const isUnderwater = !!level.isUnderwater || 
-                         level.theme?.id === 'deep_sea' || 
-                         (level.theme?.name ? level.theme.name.toLowerCase().includes('deep sea') || level.theme.name.toLowerCase().includes('abyssal') : false);
+    // Deep Sea / Underwater Physics Detection (disabled on jetpack math-refuel flight courses so reef/sea themes fly smoothly)
+    const isUnderwater =
+      !level.educationalMathRefuel &&
+      (!!level.isUnderwater ||
+        level.theme?.id === 'deep_sea' ||
+        (level.theme?.name
+          ? level.theme.name.toLowerCase().includes('deep sea') ||
+            level.theme.name.toLowerCase().includes('abyssal')
+          : false));
 
     // 1. Timers & Powerups
     if (player.invulnerableTimer > 0) player.invulnerableTimer -= dt;
@@ -107,14 +116,12 @@ export class PhysicsEngine {
       particles.emitFootstep(player.x + player.width / 2, player.y + player.height, player.facing, level.theme.platformTop);
     }
 
-    // 3. Jump Logic (Coyote Time + Jump Buffering + Variable Jump Cut + Double Jump)
+    // 3. Jump Logic (Coyote Time + Jump Buffering + Variable Jump Cut)
     if (player.isGrounded) {
       player.coyoteTimer = this.COYOTE_TIME;
-      player.canDoubleJump = true;
-      player.hasDoubleJumped = false;
 
-      // Recharging jetpack fuel while resting on the ground
-      if (player.hasJetpack) {
+      // Recharging jetpack fuel while resting on the ground (disabled if engine died from missed math prompt)
+      if (player.hasJetpack && !player.mathRefuelFailed) {
         if (player.jetpackFuel < player.maxJetpackFuel) {
           player.jetpackFuel = Math.min(player.maxJetpackFuel, player.jetpackFuel + 45 * dt);
           particles.emitFuelRecharge(player.x + player.width / 2, player.y + player.height - 2);
@@ -182,50 +189,56 @@ export class PhysicsEngine {
       } else {
         particles.emitDust(player.x + player.width / 2, player.y + player.height, 6, level.theme.platformTop);
       }
-    } else if (wantsJump && !canJump && !player.isGrounded && !player.hasJetpack && player.canDoubleJump !== false) {
-      // Mid-air Double Jump!
-      const baseDJump = isUnderwater ? -7.0 : this.JUMP_FORCE;
-      const dJumpVel = player.jumpBoostTimer > 0 ? baseDJump * 1.15 : baseDJump * 0.95;
-      player.vy = dJumpVel;
-      player.canDoubleJump = false;
-      player.hasDoubleJumped = true;
-      player.isJumping = true;
-      player.jumpBufferTimer = 0;
-
-      // Squash & stretch on double jump
-      player.scaleX = 0.8;
-      player.scaleY = 1.3;
-
-      sound.playDoubleJump();
-      if (isUnderwater) {
-        particles.emitWaterBubbles(player.x + player.width / 2, player.y + player.height, 6);
-        particles.addPopup(player.x + player.width / 2, player.y - 12, 'AQUA JUMP! 🫧', '#38BDF8');
-      } else {
-        particles.emitDoubleJump(player.x + player.width / 2, player.y + player.height);
-        particles.addPopup(player.x + player.width / 2, player.y - 12, 'DOUBLE JUMP! 🪶', '#60A5FA');
-      }
     }
 
     // Jetpack Flight Logic (holding jump button in the air)
-    if (player.hasJetpack && !player.isGrounded && input.up) {
-      if (player.jetpackFuel > 0) {
-        player.isJetpacking = true;
-        // Jetpack upward acceleration countering gravity
-        player.vy -= 1.15 * fpsRatio;
-        if (player.vy < -7.0) {
-          player.vy = -7.0;
+    const isEducationalFlight = !!level.educationalMathRefuel;
+    if (player.hasJetpack && !player.isGrounded) {
+      if (player.mathRefuelFailed) {
+        // Engine failed after wrong math answer: no thrust, sputter smoke as player plummets
+        player.isJetpacking = false;
+        if (Math.random() < 0.35) {
+          const nozzleX = player.x + (player.facing === 1 ? player.width * 0.15 : player.width * 0.85);
+          particles.emitJetpackSputter(nozzleX, player.y + player.height * 0.75);
         }
-        player.jetpackFuel = Math.max(0, player.jetpackFuel - 25 * dt);
+      } else if (input.up) {
+        if (player.jetpackFuel > 0) {
+          player.isJetpacking = true;
+          // Jetpack upward acceleration countering gravity
+          const thrustAccel = isEducationalFlight ? 0.92 : 1.15;
+          const maxUpVel = isEducationalFlight ? -5.8 : -7.0;
+          player.vy -= thrustAccel * fpsRatio;
+          if (player.vy < maxUpVel) {
+            player.vy = maxUpVel;
+          }
+          const baseDrainRate = level.jetpackDrainRate ?? 25;
+          const drainRate = isEducationalFlight ? baseDrainRate * diffMeta.fuelMultiplier : baseDrainRate;
+          player.jetpackFuel = Math.max(0, player.jetpackFuel - drainRate * dt);
 
-        sound.playJetpackThrust();
-        const nozzleX = player.x + (player.facing === 1 ? player.width * 0.15 : player.width * 0.85);
-        const nozzleY = player.y + player.height * 0.75;
-        particles.emitJetpackFlame(nozzleX, nozzleY, player.facing);
+          sound.playJetpackThrust();
+          const nozzleX = player.x + (player.facing === 1 ? player.width * 0.15 : player.width * 0.85);
+          const nozzleY = player.y + player.height * 0.75;
+          particles.emitJetpackFlame(nozzleX, nozzleY, player.facing);
+        } else {
+          player.isJetpacking = false;
+          sound.playJetpackEmpty();
+          const nozzleX = player.x + (player.facing === 1 ? player.width * 0.15 : player.width * 0.85);
+          particles.emitJetpackSputter(nozzleX, player.y + player.height * 0.75);
+        }
       } else {
         player.isJetpacking = false;
-        sound.playJetpackEmpty();
-        const nozzleX = player.x + (player.facing === 1 ? player.width * 0.15 : player.width * 0.85);
-        particles.emitJetpackSputter(nozzleX, player.y + player.height * 0.75);
+        // Gentle idle stabilizer burn while airborne on educational jetpack stages
+        if (isEducationalFlight && player.jetpackFuel > 0) {
+          player.jetpackFuel = Math.max(0, player.jetpackFuel - 5.0 * diffMeta.fuelMultiplier * dt);
+        }
+      }
+
+      // Educational Refuel Trigger: as soon as fuel hits 0 while airborne, pause and prompt math problem!
+      if (isEducationalFlight && player.jetpackFuel <= 0 && !player.mathRefuelFailed && onFuelEmpty) {
+        player.jetpackFuel = 0;
+        player.isJetpacking = false;
+        onFuelEmpty();
+        return;
       }
     } else {
       player.isJetpacking = false;
@@ -236,8 +249,12 @@ export class PhysicsEngine {
       player.vy *= isUnderwater ? 0.65 : 0.45;
     }
 
-    // 4. Gravity (Slower underwater physics for dreamy submerged navigation)
-    const effectiveGravity = isUnderwater ? 0.24 : this.GRAVITY;
+    // 4. Gravity (Slower underwater physics or smooth floaty educational jetpack flight; heavy fall on math failure)
+    const effectiveGravity = isUnderwater
+      ? 0.24
+      : isEducationalFlight
+        ? (player.mathRefuelFailed ? 0.62 : 0.34)
+        : this.GRAVITY;
     player.vy += effectiveGravity * fpsRatio;
 
     // Bubble Shield Float-Glide (Holding jump/up while falling in mid-air/water)
@@ -250,7 +267,11 @@ export class PhysicsEngine {
       }
     }
 
-    const effectiveMaxFall = isUnderwater ? 4.8 : this.MAX_FALL_SPEED;
+    const effectiveMaxFall = isUnderwater
+      ? 4.8
+      : isEducationalFlight
+        ? (player.mathRefuelFailed ? 13.5 : 5.8)
+        : this.MAX_FALL_SPEED;
     if (player.vy > effectiveMaxFall) {
       player.vy = effectiveMaxFall;
     }
@@ -263,7 +284,8 @@ export class PhysicsEngine {
     }
 
     // 5. Update Dynamic Level Elements (Moving platforms, crumbling blocks, hazards, enemies, launched jetpacks, enemy projectiles)
-    this.updateLevelElements(player, level, particles, dt, fpsRatio, onScoreAdd, onEnemyDefeated, onPlayerDeath);
+    const enemySpeedScale = level.educationalMathRefuel ? diffMeta.enemySpeedMultiplier : 1.0;
+    this.updateLevelElements(player, level, particles, dt, fpsRatio, onScoreAdd, onEnemyDefeated, onPlayerDeath, enemySpeedScale);
 
     // 6. Sub-step Collision Resolution for Player
     player.wasGrounded = player.isGrounded;
@@ -275,11 +297,16 @@ export class PhysicsEngine {
 
     // Move X and resolve
     player.x += player.vx * fpsRatio;
+    player.x = Math.max(0, Math.min(level.worldWidth - player.width, player.x));
     this.resolveHorizontalCollisions(player, level.platforms);
 
     // Move Y and resolve (only if not already locked to a riding platform)
     if (!wasRidingThisFrame) {
       player.y += player.vy * fpsRatio;
+    }
+    if (isEducationalFlight && player.y < 14) {
+      player.y = 14;
+      if (player.vy < 0) player.vy = 0;
     }
     this.resolveVerticalCollisions(player, level.platforms, particles, level.theme);
 
@@ -313,7 +340,8 @@ export class PhysicsEngine {
     fpsRatio: number,
     onScoreAdd: (pts: number) => void,
     onEnemyDefeated?: (enemy: Enemy) => void,
-    onPlayerDeath?: () => void
+    onPlayerDeath?: () => void,
+    enemySpeedScale: number = 1.0
   ) {
     // 1. Moving Platforms
     level.platforms.forEach(p => {
@@ -368,8 +396,6 @@ export class PhysicsEngine {
           player.isGrounded = true;
           player.wasGrounded = true;
           player.isJumping = false;
-          player.canDoubleJump = true;
-          player.hasDoubleJumped = false;
           player.ridingPlatformId = p.id;
           player.ridingPlatformVy = p.vy || 0;
           player.coyoteTimer = this.COYOTE_TIME; // Guarantees jump is always immediately available!
@@ -472,7 +498,7 @@ export class PhysicsEngine {
       if (e.isDead) return;
 
       // Base patrol movement (unless rolling or preparing attack)
-      e.x += e.vx * fpsRatio;
+      e.x += e.vx * enemySpeedScale * fpsRatio;
 
       // Min/Max patrol bounds
       if (e.minX !== undefined && e.maxX !== undefined) {
@@ -486,11 +512,11 @@ export class PhysicsEngine {
           e.facing = -1;
         }
       }
-      const isFlyer = e.type === 'flyer' || e.type === 'pigeon';
+      const isFlyer = e.type === 'flyer' || e.type === 'pigeon' || e.type === 'crystal_bat';
 
       if (isFlyer) {
         if (e.vy && e.minY !== undefined && e.maxY !== undefined) {
-          e.y += e.vy * fpsRatio;
+          e.y += e.vy * enemySpeedScale * fpsRatio;
           if (e.y < e.minY) {
             e.y = e.minY;
             e.vy = Math.abs(e.vy);
@@ -1021,28 +1047,6 @@ export class PhysicsEngine {
           }
         }
 
-        // Collision with Blaster Bullets
-        if (level.blasterBullets && level.blasterBullets.length > 0) {
-          let destroyed = false;
-          for (let bi = level.blasterBullets.length - 1; bi >= 0; bi--) {
-            const bb = level.blasterBullets[bi];
-            const bbBox = { x: bb.x - bb.radius, y: bb.y - bb.radius, width: bb.radius * 2, height: bb.radius * 2 };
-            if (this.isOverlapping(bbBox, ep)) {
-              sound.playBlasterHit();
-              const popColor = ep.type === 'snowball' ? '#BAE6FD' : (ep.type === 'fireball' ? '#F97316' : (ep.type === 'log' ? '#78350F' : (ep.type === 'stink_cloud' ? '#84CC16' : (ep.type === 'honk_wave' ? '#F97316' : '#EF4444'))));
-              const popLabel = ep.type === 'snowball' ? 'SNOWBALL SHATTERED! +150' : (ep.type === 'fireball' ? 'FIRE EXTINGUISHED! +150' : (ep.type === 'log' ? 'LOG SMASHED! +150' : (ep.type === 'stink_cloud' ? 'FUMES DISPERSED! +120' : (ep.type === 'honk_wave' ? 'HONK CANCELLED! +150' : 'ANT BLASTED! +100'))));
-              particles.emitEnemyPop(ep.x + ep.width / 2, ep.y + ep.height / 2, popColor, 12);
-              particles.addPopup(ep.x + ep.width / 2, ep.y, popLabel, '#38BDF8');
-              onScoreAdd(ep.type === 'log' || ep.type === 'snowball' || ep.type === 'fireball' ? 150 : 100);
-              level.blasterBullets.splice(bi, 1);
-              level.enemyProjectiles.splice(i, 1);
-              destroyed = true;
-              break;
-            }
-          }
-          if (destroyed) continue;
-        }
-
         // Expire off-screen or max life
         if (ep.life >= ep.maxLife || ep.x < -100 || ep.x > level.worldWidth + 100 || ep.y > level.worldHeight + 100) {
           level.enemyProjectiles.splice(i, 1);
@@ -1064,155 +1068,6 @@ export class PhysicsEngine {
       }
     });
 
-    // 4. Update Launched Jetpacks (Rocket projectiles)
-    if (level.launchedJetpacks && level.launchedJetpacks.length > 0) {
-      for (let i = level.launchedJetpacks.length - 1; i >= 0; i--) {
-        const jp = level.launchedJetpacks[i];
-        jp.life += dt;
-        jp.x += jp.vx * fpsRatio;
-        jp.y += jp.vy * fpsRatio;
-
-        // Blazing rocket thruster exhaust particles
-        const speed = Math.hypot(jp.vx, jp.vy);
-        const normVx = speed > 0 ? jp.vx / speed : 0;
-        const normVy = speed > 0 ? jp.vy / speed : 1;
-        const flameOffsetDist = jp.height * 0.55;
-        const flameX = jp.x + jp.width / 2 - normVx * flameOffsetDist;
-        const flameY = jp.y + jp.height / 2 - normVy * flameOffsetDist;
-        particles.emitJetpackFlame(flameX, flameY, normVx > 0 ? -1 : 1);
-
-        let exploded = false;
-
-        // Check enemy collision (Rocket Strike!)
-        for (const enemy of level.enemies) {
-          if (enemy.isDead) continue;
-          if (this.isOverlapping(jp, enemy)) {
-            enemy.isDead = true;
-            if (onEnemyDefeated) onEnemyDefeated(enemy);
-            sound.playExplosion();
-            particles.emitEnemyPop(enemy.x + enemy.width / 2, enemy.y + enemy.height / 2, '#EF4444', 22);
-            particles.emitSparkles(enemy.x + enemy.width / 2, enemy.y + enemy.height / 2, '#38BDF8', 16);
-            particles.addPopup(enemy.x + enemy.width / 2, enemy.y, 'ROCKET STRIKE! +500', '#F43F5E');
-            onScoreAdd(500);
-            this.explodeJetpack(jp, level, particles);
-            level.launchedJetpacks.splice(i, 1);
-            exploded = true;
-            break;
-          }
-        }
-        if (exploded) continue;
-
-        // Check solid platform collision
-        for (const p of level.platforms) {
-          if (p.type === 'one-way' || (p.type === 'phase' && p.isPhaseActive === false)) continue;
-          if (this.isOverlapping(jp, p)) {
-            this.explodeJetpack(jp, level, particles);
-            level.launchedJetpacks.splice(i, 1);
-            exploded = true;
-            break;
-          }
-        }
-        if (exploded) continue;
-
-        // Check world boundaries or max flight duration
-        if (
-          jp.life >= jp.maxLife || 
-          jp.x < 0 || 
-          jp.x > level.worldWidth || 
-          jp.y < -50 || 
-          jp.y > level.worldHeight
-        ) {
-          this.explodeJetpack(jp, level, particles);
-          level.launchedJetpacks.splice(i, 1);
-        }
-      }
-    }
-
-    // 5. Update Blaster Laser Projectiles
-    if (level.blasterBullets && level.blasterBullets.length > 0) {
-      for (let i = level.blasterBullets.length - 1; i >= 0; i--) {
-        const b = level.blasterBullets[i];
-        b.life += dt;
-        b.x += b.vx * fpsRatio;
-        b.y += b.vy * fpsRatio;
-
-        // Plasma trail sparkles (only for plasma blaster; keep solid snowballs clean)
-        if (!b.isSnowball) {
-          particles.emitSparkles(b.x, b.y, b.color || '#38BDF8', 2);
-        }
-
-        let hit = false;
-        // Check enemy hit
-        for (const enemy of level.enemies) {
-          if (enemy.isDead) continue;
-          if (
-            b.x >= enemy.x &&
-            b.x <= enemy.x + enemy.width &&
-            b.y >= enemy.y &&
-            b.y <= enemy.y + enemy.height
-          ) {
-            enemy.isDead = true;
-            if (onEnemyDefeated) onEnemyDefeated(enemy);
-            sound.playBlasterHit();
-            const popColor = b.isSnowball ? '#BAE6FD' : '#EF4444';
-            particles.emitEnemyPop(enemy.x + enemy.width / 2, enemy.y + enemy.height / 2, popColor, b.isSnowball ? 12 : 20);
-            if (!b.isSnowball) {
-              particles.emitSparkles(enemy.x + enemy.width / 2, enemy.y + enemy.height / 2, '#38BDF8', 18);
-            }
-            const popText = b.isSnowball ? 'FROST SMASH! +300' : 'BLASTED! +300';
-            particles.addPopup(enemy.x + enemy.width / 2, enemy.y, popText, '#38BDF8');
-            onScoreAdd(300);
-            level.blasterBullets.splice(i, 1);
-            hit = true;
-            break;
-          }
-        }
-        if (hit) continue;
-
-        // Check solid platform collision
-        for (const p of level.platforms) {
-          if (p.type === 'one-way' || (p.type === 'phase' && p.isPhaseActive === false)) continue;
-          if (
-            b.x >= p.x &&
-            b.x <= p.x + p.width &&
-            b.y >= p.y &&
-            b.y <= p.y + p.height
-          ) {
-            sound.playBlasterHit();
-            particles.emitSparkles(b.x, b.y, b.isSnowball ? '#FFFFFF' : '#38BDF8', b.isSnowball ? 3 : 8);
-            level.blasterBullets.splice(i, 1);
-            hit = true;
-            break;
-          }
-        }
-        if (hit) continue;
-
-        // Check boundaries or expiry
-        if (b.life >= b.maxLife || b.x < 0 || b.x > level.worldWidth || b.y < -50 || b.y > level.worldHeight + 50) {
-          level.blasterBullets.splice(i, 1);
-        }
-      }
-    }
-  }
-
-  private explodeJetpack(jp: LaunchedJetpack, level: LevelData, particles: ParticleSystem) {
-    sound.playExplosion();
-    particles.emitEnemyPop(jp.x + jp.width / 2, jp.y + jp.height / 2, '#F97316', 18);
-    particles.emitSparkles(jp.x + jp.width / 2, jp.y + jp.height / 2, '#38BDF8', 14);
-
-    // Drops as a pickable jetpack item on the ground/platform near the explosion
-    const dropX = Math.max(20, Math.min(level.worldWidth - 40, jp.x));
-    const dropY = Math.max(40, Math.min(level.worldHeight - 40, jp.y));
-    level.collectibles.push({
-      id: 'c_drop_' + Date.now().toString(36) + '_' + Math.random().toString(36).substring(7),
-      x: dropX,
-      y: dropY,
-      width: 28,
-      height: 28,
-      type: 'jetpack',
-      value: 100
-    });
-    particles.addPopup(dropX + 14, dropY - 14, 'JETPACK DROPPED', '#38BDF8');
   }
 
   private resolveHorizontalCollisions(player: Player, platforms: Platform[]) {
@@ -1270,8 +1125,6 @@ export class PhysicsEngine {
           player.vy = 0;
           player.isGrounded = true;
           player.isJumping = false;
-          player.canDoubleJump = true;
-          player.hasDoubleJumped = false;
           player.ridingPlatformId = p.id;
           player.coyoteTimer = this.COYOTE_TIME;
 
@@ -1299,8 +1152,6 @@ export class PhysicsEngine {
           player.vy = 0;
           player.isGrounded = true;
           player.isJumping = false;
-          player.canDoubleJump = true;
-          player.hasDoubleJumped = false;
           player.coyoteTimer = this.COYOTE_TIME;
         }
         continue;
@@ -1313,8 +1164,6 @@ export class PhysicsEngine {
           player.vy = Math.max(-7.4, player.vy - 0.95);
           player.isGrounded = false;
           player.isJumping = true;
-          player.canDoubleJump = true;
-          player.hasDoubleJumped = false;
           player.ridingPlatformId = null;
 
           // Sweeping mobile tractor beam horizontal momentum
@@ -1350,8 +1199,6 @@ export class PhysicsEngine {
             player.vy = this.SPRING_FORCE;
             player.isGrounded = false;
             player.isJumping = true;
-            player.canDoubleJump = true;
-            player.hasDoubleJumped = false;
             player.ridingPlatformId = null;
             player.scaleX = 0.65;
             player.scaleY = 1.45;
@@ -1363,8 +1210,6 @@ export class PhysicsEngine {
             player.isGrounded = true;
             player.standingOnIce = p.type === 'ice';
             player.isJumping = false;
-            player.canDoubleJump = true;
-            player.hasDoubleJumped = false;
             player.coyoteTimer = this.COYOTE_TIME;
 
             // Landing squash effect
@@ -1450,27 +1295,6 @@ export class PhysicsEngine {
           if (onAcornCollected) {
             onAcornCollected();
           }
-        } else if (c.type === 'snow_cannon') {
-          player.hasSnowCannon = true;
-          player.snowCannonCooldown = 0;
-          sound.playPowerup();
-          particles.emitSparkles(c.x + c.width / 2, c.y + c.height / 2, '#38BDF8', 30);
-          particles.emitSparkles(c.x + c.width / 2, c.y + c.height / 2, '#FFFFFF', 20);
-          particles.addPopup(c.x + c.width / 2, c.y - 14, '❄️ SNOW CANNON! [HOLD FIRE]', '#38BDF8');
-        } else if (c.type === 'blaster') {
-          player.hasBlaster = true;
-          player.blasterAmmo = 30;
-          player.maxBlasterAmmo = 30;
-          sound.playBlasterShoot();
-          particles.emitSparkles(c.x + c.width / 2, c.y + c.height / 2, '#38BDF8', 24);
-          particles.addPopup(c.x + c.width / 2, c.y - 12, 'PLASMA BLASTER! [F / FIRE]', '#38BDF8');
-        } else if (c.type === 'blaster_ammo') {
-          player.hasBlaster = true;
-          player.blasterAmmo = Math.min(30, (player.blasterAmmo || 0) + 15);
-          player.maxBlasterAmmo = 30;
-          sound.playFuelRefill();
-          particles.emitSparkles(c.x + c.width / 2, c.y + c.height / 2, '#38BDF8', 16);
-          particles.addPopup(c.x + c.width / 2, c.y - 12, '+15 AMMO', '#38BDF8');
         } else if (c.type === 'jetpack') {
           player.hasJetpack = true;
           player.jetpackFuel = player.maxJetpackFuel;
@@ -1616,9 +1440,23 @@ export class PhysicsEngine {
 
     if (player.invulnerableTimer > 0) return;
 
-    // Hazard spikes, saws, lava
+    // Hazard spikes, saws, lava, pipes, trees, crystal pillars, and totem pillars
     for (const h of level.hazards) {
-      if (this.isOverlapping(player, h)) {
+      const isPillar =
+        h.type === 'pipe' ||
+        h.type === 'tree' ||
+        h.type === 'crystal_pillar' ||
+        h.type === 'totem_pillar';
+      const hitbox = isPillar
+        ? {
+            x: h.x + 4,
+            y: h.y + 4,
+            width: Math.max(8, h.width - 8),
+            height: Math.max(8, h.height - 8)
+          }
+        : h;
+
+      if (this.isOverlapping(player, hitbox)) {
         if (player.hasShield) {
           this.popPlayerShield(player, particles);
           return;

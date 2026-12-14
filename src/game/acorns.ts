@@ -5,15 +5,29 @@ export const TOTAL_LEVELS_COUNT = 100;
 export const MAX_POSSIBLE_ACORNS = TOTAL_LEVELS_COUNT * TOTAL_ACORNS_PER_LEVEL; // 300
 
 /**
- * Returns the cumulative golden acorns required to unlock a level.
- * Designed to provide a smooth, rewarding linear progression where
- * players who collect ~2 acorns per stage advance seamlessly across all 100 levels!
+ * Tiered Golden Acorn thresholds by World (10 levels per tier):
+ * - Level 1: Always unlocked (0 acorns)
+ * - Tier 1 (Levels 2–10): 1 acorn unlocks all of the first 10 levels
+ * - Tiers 2–10 (Levels 11–100): Progressive world tiers every 10 levels
  */
+export const WORLD_ACORN_TIERS: Record<number, number> = {
+  1: 1,
+  2: 12,
+  3: 26,
+  4: 42,
+  5: 60,
+  6: 80,
+  7: 102,
+  8: 126,
+  9: 152,
+  10: 180
+};
+
 export function getLevelRequiredAcorns(levelId: number): number {
   if (levelId <= 1) return 0;
-  if (levelId === 2) return 1;
-  // Scaled linearly up to 200 acorns for level 100 (out of 300 total available)
-  return Math.min(200, Math.floor((levelId - 1) * 2.02));
+  if (levelId <= 10) return 1;
+  const worldTier = Math.min(10, Math.ceil(levelId / 10));
+  return WORLD_ACORN_TIERS[worldTier] ?? 180;
 }
 
 export interface LevelUnlockStatus {
@@ -27,10 +41,9 @@ export interface LevelUnlockStatus {
 
 /**
  * Checks if a level is unlocked.
- * A level is unlocked if:
- * 1. It is level 1 (always unlocked)
- * 2. OR unlockAll is enabled
- * 3. OR the player has collected >= requiredAcorns AND (has cleared levelId - 1 OR has bonus acorns)
+ * - Level 1 is always unlocked.
+ * - Collecting 1 Golden Acorn unlocks Levels 1–10.
+ * - Levels 11–100 unlock in world tiers based on total Golden Acorns collected.
  */
 export function checkLevelUnlockStatus(
   levelId: number,
@@ -53,8 +66,6 @@ export function checkLevelUnlockStatus(
     };
   }
 
-  // Linear progression condition:
-  // Must have required acorns
   if (totalAcorns < requiredAcorns) {
     return {
       unlocked: false,
@@ -62,20 +73,7 @@ export function checkLevelUnlockStatus(
       acornsNeeded,
       clearedPrevious,
       requiredPrevLevelId,
-      reason: `Collect ${acornsNeeded} more Golden Acorns`
-    };
-  }
-
-  // Must clear previous level (or have bonus acorns to skip ahead)
-  const canSkipWithMastery = totalAcorns >= requiredAcorns + 6;
-  if (!clearedPrevious && !canSkipWithMastery) {
-    return {
-      unlocked: false,
-      requiredAcorns,
-      acornsNeeded: 0,
-      clearedPrevious: false,
-      requiredPrevLevelId,
-      reason: `Clear Level ${requiredPrevLevelId} to unlock`
+      reason: `Collect ${acornsNeeded} more Golden Acorn${acornsNeeded === 1 ? '' : 's'}`
     };
   }
 
@@ -97,7 +95,7 @@ export function declumpCollectibles(level: LevelData) {
   if (!colls || colls.length <= 1) return;
 
   const isMajor = (type: string) => 
-    ['acorn', 'jetpack', 'blaster', 'bubble_shield', 'jetpack_fuel', 'blaster_ammo'].includes(type);
+    ['acorn', 'jetpack', 'bubble_shield', 'jetpack_fuel'].includes(type);
 
   for (let pass = 0; pass < 8; pass++) {
     let shifted = false;

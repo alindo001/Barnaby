@@ -4,310 +4,199 @@ import { THEMES } from '../themes';
 export const WORLD_1_LEVELS: LevelData[] = [
   {
     id: 1,
-    title: "1. Emerald Foothills & Sky Canopy",
+    title: "1. Math Skyway: Woodland Pipes & Trees",
     worldNumber: 1,
     worldName: "Emerald Woodlands",
-    gameplayType: "runner",
-    category: "classic",
-    description: "Welcome to Emerald Woodlands! Acclimate to core mechanics: explore highs and lows, soar on spring mushrooms, ride scenic rafts, and dodge gentle critters.",
-    worldWidth: 3800,
-    worldHeight: 750,
+    gameplayType: "rocketeer",
+    category: "rocketeer",
+    description: "Launch from the meadow pad on your jetpack with nowhere to land! Weave over towering woodland trees, dive under hanging canopy boughs, and thread emerald pipe gates—solve a math problem whenever fuel runs dry or fall into the abyss!",
+    worldWidth: 4600,
+    worldHeight: 700,
     theme: THEMES.meadow,
-    playerStart: { x: 80, y: 460 },
-    goal: { x: 3700, y: 320, width: 44, height: 60 },
-    checkpoints: [
-      { x: 1570, y: 280, width: 30, height: 40, activated: false },
-      { x: 2980, y: 320, width: 30, height: 40, activated: false }
-    ],
+    playerStart: { x: 80, y: 440 },
+    startWithJetpack: true,
+    educationalMathRefuel: true,
+    mathDifficulty: "easy",
+    jetpackDrainRate: 24,
+    goal: { x: 4460, y: 360, width: 44, height: 60 },
+    checkpoints: [],
     platforms: [
-      // ZONE 1: Rolling Foothills (Ground running & jump arcs)
-      { id: "l1_start_meadow", x: 0, y: 520, width: 420, height: 230, type: "solid" },
-      { id: "l1_step1", x: 460, y: 480, width: 120, height: 270, type: "solid" },
-      { id: "l1_step2", x: 610, y: 440, width: 130, height: 310, type: "solid" },
-
-      // ZONE 2: The Springwood Hollow & Sky Canopy (Vertical launch & elevation fork)
-      { id: "l1_spring_canopy", x: 700, y: 424, width: 44, height: 16, type: "bouncy" },
-      // High Path: Treetop Canopy
-      { id: "l1_canopy1", x: 770, y: 240, width: 170, height: 22, type: "solid" },
-      { id: "l1_canopy2", x: 980, y: 200, width: 160, height: 22, type: "solid" },
-      { id: "l1_canopy_drop", x: 1180, y: 290, width: 90, height: 16, type: "one-way" },
-      // Low Path: Sunken Fern Glen
-      { id: "l1_glen_floor", x: 780, y: 650, width: 460, height: 100, type: "solid" },
-      { id: "l1_glen_spring", x: 1190, y: 634, width: 44, height: 16, type: "bouncy" },
-
-      // ZONE 3: Timber Lookout Tower & Checkpoint 1 (One-way platforms & stomp basics)
-      { id: "l1_mid_approach", x: 1310, y: 480, width: 170, height: 270, type: "solid" },
-      { id: "l1_tower_tier1", x: 1510, y: 420, width: 130, height: 16, type: "one-way" },
-      { id: "l1_tower_tier2", x: 1530, y: 320, width: 130, height: 16, type: "one-way" },
-      { id: "l1_tower_deck", x: 1490, y: 220, width: 170, height: 20, type: "solid" },
-      { id: "l1_tower_base", x: 1690, y: 480, width: 240, height: 270, type: "solid" },
-
-      // ZONE 4: Whispering Gorge & Ferry Crossing (Moving platforms & subterranean grotto)
-      // High Route: Moving Ferry
-      { id: "l1_ferry", x: 2010, y: 400, width: 96, height: 18, type: "solid", startX: 2010, startY: 400, distanceX: 230, distanceY: 0, speed: 1.3, vx: 1.3, vy: 0 },
-      // Low Route: Creek Bed Stepping Stones
-      { id: "l1_creek_stone1", x: 2060, y: 680, width: 60, height: 30, type: "solid" },
-      { id: "l1_creek_stone2", x: 2180, y: 660, width: 70, height: 30, type: "solid" },
-      { id: "l1_creek_stone3", x: 2310, y: 680, width: 60, height: 30, type: "solid" },
-      { id: "l1_creek_spring", x: 2380, y: 664, width: 44, height: 16, type: "bouncy" },
-      { id: "l1_gorge_shore", x: 2450, y: 440, width: 170, height: 310, type: "solid" },
-
-      // ZONE 5: Crumbling Autumn Bridge & Aviary Roost (Crumbling mechanics with safety net)
-      { id: "l1_crumb1", x: 2660, y: 420, width: 64, height: 16, type: "crumbling" },
-      { id: "l1_crumb2", x: 2750, y: 390, width: 64, height: 16, type: "crumbling" },
-      { id: "l1_crumb3", x: 2840, y: 360, width: 64, height: 16, type: "crumbling" },
-      // Safety bank below
-      { id: "l1_safety_bank", x: 2660, y: 600, width: 220, height: 150, type: "solid" },
-      { id: "l1_safety_spring", x: 2820, y: 584, width: 44, height: 16, type: "bouncy" },
-      // Roost Landing Ridge
-      { id: "l1_roost_hill", x: 2940, y: 360, width: 220, height: 390, type: "solid" },
-      { id: "l1_roost_high", x: 3040, y: 240, width: 90, height: 18, type: "one-way" },
-
-      // ZONE 6: Sky Isles, Valley Trail & Grand Summit (Mastery synthesis)
-      // High Sky Isles
-      { id: "l1_sky_isle1", x: 3280, y: 240, width: 80, height: 18, type: "one-way" },
-      { id: "l1_sky_isle2", x: 3410, y: 170, width: 90, height: 20, type: "solid" },
-      { id: "l1_sky_isle3", x: 3540, y: 220, width: 80, height: 18, type: "one-way" },
-      // Low Valley Trail
-      { id: "l1_valley_floor", x: 3240, y: 520, width: 260, height: 230, type: "solid" },
-      { id: "l1_valley_spring", x: 3440, y: 504, width: 44, height: 16, type: "bouncy" },
-      // Summit Pedestal
-      { id: "l1_summit_step1", x: 3540, y: 440, width: 80, height: 310, type: "solid" },
-      { id: "l1_summit_top", x: 3640, y: 380, width: 160, height: 370, type: "solid" }
+      // Solid starting launchpad (only safe ground at the start)
+      { id: "l1_edu_start_pad", x: 0, y: 480, width: 250, height: 220, type: "solid" },
+      // Solid finish landing strip (nowhere to land in between!)
+      { id: "l1_edu_goal_pad", x: 4340, y: 420, width: 260, height: 280, type: "solid" }
     ],
     hazards: [
-      // Creek bed water hazard between stepping stones (gentle, well-spaced)
-      { id: "l1_creek_water", x: 2000, y: 730, width: 440, height: 20, type: "spike" }
+      // ZONE 1: Opening Woodland Slalom — Bottom Tree -> Top Hanging Tree (x: 500 -> 1050)
+      { id: "l1_tree_bot_1", x: 520, y: 360, width: 74, height: 340, type: "tree", anchor: "bottom" },
+      { id: "l1_tree_top_1", x: 850, y: 0, width: 74, height: 350, type: "tree", anchor: "top" },
+
+      // ZONE 2: First Emerald Pipe Gate (High Window: y 150..360) + Deep Canopy Dive (x: 1180 -> 1960)
+      { id: "l1_pipe_gate1_top", x: 1190, y: 0, width: 68, height: 150, type: "pipe", anchor: "top" },
+      { id: "l1_pipe_gate1_bot", x: 1190, y: 360, width: 68, height: 340, type: "pipe", anchor: "bottom" },
+      { id: "l1_pipe_top_2", x: 1530, y: 0, width: 72, height: 385, type: "pipe", anchor: "top" },
+      { id: "l1_tree_bot_2", x: 1870, y: 310, width: 76, height: 390, type: "tree", anchor: "bottom" },
+
+      // ZONE 3: Low Pipe Gate (Window: y 340..540) + Alternating Tall Obstacles (x: 2220 -> 3050)
+      { id: "l1_pipe_gate2_top", x: 2230, y: 0, width: 68, height: 340, type: "pipe", anchor: "top" },
+      { id: "l1_pipe_gate2_bot", x: 2230, y: 540, width: 68, height: 160, type: "pipe", anchor: "bottom" },
+      { id: "l1_pipe_bot_3", x: 2590, y: 325, width: 72, height: 375, type: "pipe", anchor: "bottom" },
+      { id: "l1_tree_top_2", x: 2920, y: 0, width: 76, height: 375, type: "tree", anchor: "top" },
+
+      // ZONE 4: Center Pipe Gate (Window: y 245..445) + Final Woodland Sprint (x: 3260 -> 4150)
+      { id: "l1_pipe_gate3_top", x: 3270, y: 0, width: 68, height: 245, type: "pipe", anchor: "top" },
+      { id: "l1_pipe_gate3_bot", x: 3270, y: 445, width: 68, height: 255, type: "pipe", anchor: "bottom" },
+      { id: "l1_tree_bot_3", x: 3630, y: 315, width: 76, height: 385, type: "tree", anchor: "bottom" },
+      { id: "l1_pipe_top_4", x: 3970, y: 0, width: 72, height: 365, type: "pipe", anchor: "top" }
     ],
     collectibles: [
-      // 3 Golden Acorns (Hidden at High & Low elevation secrets)
-      { id: "l1_acorn1", x: 850, y: 170, width: 26, height: 26, type: "acorn", value: 1500 },
-      { id: "l1_acorn2", x: 2200, y: 600, width: 26, height: 26, type: "acorn", value: 1500 },
-      { id: "l1_acorn3", x: 3440, y: 110, width: 26, height: 26, type: "acorn", value: 1500 },
+      // 3 Golden Acorns tucked into bold aerial swoops (all completely clear of pillars)
+      { id: "l1_acorn1", x: 874, y: 525, width: 26, height: 26, type: "acorn", value: 1500 },
+      { id: "l1_acorn2", x: 1895, y: 120, width: 26, height: 26, type: "acorn", value: 1500 },
+      { id: "l1_acorn3", x: 3993, y: 520, width: 26, height: 26, type: "acorn", value: 1500 },
 
-      // Zone 1 Jump Tutorial Coins & Emerald Gem
-      { id: "l1_c1", x: 180, y: 460, width: 20, height: 20, type: "coin", value: 100 },
-      { id: "l1_c2", x: 250, y: 430, width: 20, height: 20, type: "coin", value: 100 },
-      { id: "l1_c3", x: 320, y: 460, width: 20, height: 20, type: "coin", value: 100 },
-      { id: "l1_g1", x: 510, y: 410, width: 24, height: 24, type: "gem", value: 500 },
+      // Guiding flight arcs tracing the exact optimal weave around each pillar
+      { id: "l1_c1", x: 340, y: 370, width: 20, height: 20, type: "coin", value: 100 },
+      { id: "l1_c2", x: 430, y: 290, width: 20, height: 20, type: "coin", value: 100 },
+      { id: "l1_c3", x: 547, y: 235, width: 20, height: 20, type: "coin", value: 100 },
+      { id: "l1_c4", x: 700, y: 340, width: 20, height: 20, type: "coin", value: 100 },
+      { id: "l1_g1", x: 876, y: 430, width: 24, height: 24, type: "gem", value: 500 },
+      { id: "l1_c5", x: 1045, y: 330, width: 20, height: 20, type: "coin", value: 100 },
 
-      // Zone 2 High Canopy Gem & Low Glen Coins
-      { id: "l1_g2", x: 1050, y: 140, width: 24, height: 24, type: "gem", value: 500 },
-      { id: "l1_c4", x: 840, y: 600, width: 20, height: 20, type: "coin", value: 100 },
-      { id: "l1_c5", x: 930, y: 600, width: 20, height: 20, type: "coin", value: 100 },
-      { id: "l1_c6", x: 1020, y: 600, width: 20, height: 20, type: "coin", value: 100 },
-      { id: "l1_c7", x: 1110, y: 600, width: 20, height: 20, type: "coin", value: 100 },
+      { id: "l1_g2", x: 1212, y: 245, width: 24, height: 24, type: "gem", value: 500 },
+      { id: "l1_c6", x: 1385, y: 380, width: 20, height: 20, type: "coin", value: 100 },
+      { id: "l1_c7", x: 1556, y: 485, width: 20, height: 20, type: "coin", value: 100 },
+      { id: "l1_c8", x: 1720, y: 350, width: 20, height: 20, type: "coin", value: 100 },
+      { id: "l1_c9", x: 1898, y: 210, width: 20, height: 20, type: "coin", value: 100 },
 
-      // Zone 3 Tower Climb Coins & Speed Boost Powerup
-      { id: "l1_c8", x: 1570, y: 370, width: 20, height: 20, type: "coin", value: 100 },
-      { id: "l1_c9", x: 1570, y: 170, width: 20, height: 20, type: "coin", value: 100 },
-      { id: "l1_speed_boost", x: 1520, y: 170, width: 24, height: 24, type: "powerup_speed", value: 300 },
-      { id: "l1_c10", x: 1760, y: 430, width: 20, height: 20, type: "coin", value: 100 },
-      { id: "l1_c11", x: 1840, y: 430, width: 20, height: 20, type: "coin", value: 100 },
+      { id: "l1_c10", x: 2075, y: 340, width: 20, height: 20, type: "coin", value: 100 },
+      { id: "l1_g3", x: 2252, y: 430, width: 24, height: 24, type: "gem", value: 500 },
+      { id: "l1_c11", x: 2430, y: 310, width: 20, height: 20, type: "coin", value: 100 },
+      { id: "l1_c12", x: 2616, y: 205, width: 20, height: 20, type: "coin", value: 100 },
+      { id: "l1_c13", x: 2775, y: 345, width: 20, height: 20, type: "coin", value: 100 },
+      { id: "l1_g4", x: 2946, y: 470, width: 24, height: 24, type: "gem", value: 500 },
 
-      // Zone 4 Ferry Ferry Coins & Blue Gem
-      { id: "l1_c12", x: 2070, y: 340, width: 20, height: 20, type: "coin", value: 100 },
-      { id: "l1_c13", x: 2170, y: 340, width: 20, height: 20, type: "coin", value: 100 },
-      { id: "l1_g3", x: 2520, y: 390, width: 24, height: 24, type: "gem", value: 500 },
-
-      // Zone 5 Safety Bank Coins & Jetpack Discovery
-      { id: "l1_c14", x: 2700, y: 550, width: 20, height: 20, type: "coin", value: 100 },
-      { id: "l1_c15", x: 2760, y: 550, width: 20, height: 20, type: "coin", value: 100 },
-      { id: "l1_jetpack", x: 3070, y: 190, width: 28, height: 28, type: "jetpack", value: 1000 },
-      { id: "l1_fuel1", x: 3220, y: 240, width: 22, height: 22, type: "jetpack_fuel", value: 200 },
-
-      // Zone 6 Sky Isles Gem, Valley Coins & Summit Trophies
-      { id: "l1_g4", x: 3560, y: 160, width: 24, height: 24, type: "gem", value: 500 },
-      { id: "l1_c16", x: 3290, y: 470, width: 20, height: 20, type: "coin", value: 100 },
-      { id: "l1_c17", x: 3360, y: 470, width: 20, height: 20, type: "coin", value: 100 },
-      { id: "l1_c18", x: 3660, y: 330, width: 20, height: 20, type: "coin", value: 100 },
-      { id: "l1_g5", x: 3710, y: 250, width: 24, height: 24, type: "gem", value: 500 },
-      { id: "l1_c19", x: 3760, y: 330, width: 20, height: 20, type: "coin", value: 100 }
+      { id: "l1_c14", x: 3120, y: 385, width: 20, height: 20, type: "coin", value: 100 },
+      { id: "l1_g5", x: 3292, y: 335, width: 24, height: 24, type: "gem", value: 500 },
+      { id: "l1_c15", x: 3475, y: 265, width: 20, height: 20, type: "coin", value: 100 },
+      { id: "l1_c16", x: 3658, y: 200, width: 20, height: 20, type: "coin", value: 100 },
+      { id: "l1_c17", x: 3825, y: 345, width: 20, height: 20, type: "coin", value: 100 },
+      { id: "l1_c18", x: 4200, y: 390, width: 20, height: 20, type: "coin", value: 100 }
     ],
     enemies: [
-      // Acclimating low-level enemies with generous pacing and clear tells
-      { id: "l1_e_slime1", x: 260, y: 496, width: 28, height: 24, type: "slime", vx: 0.6, vy: 0, minX: 180, maxX: 360, facing: 1 },
-      { id: "l1_e_frog1", x: 920, y: 624, width: 26, height: 24, type: "frog", vx: 0.7, vy: 0, minX: 840, maxX: 1060, facing: 1 },
-      { id: "l1_e_pigeon1", x: 1080, y: 150, width: 26, height: 22, type: "pigeon", vx: 0.9, vy: 0, minX: 1000, maxX: 1160, facing: -1 },
-      { id: "l1_e_hedge1", x: 1750, y: 454, width: 26, height: 24, type: "hedgehog", vx: 0.75, vy: 0, minX: 1710, maxX: 1880, facing: 1 },
-      { id: "l1_e_slime2", x: 2490, y: 416, width: 28, height: 24, type: "slime", vx: 0.65, vy: 0, minX: 2460, maxX: 2590, facing: -1 },
-      { id: "l1_e_pigeon2", x: 2820, y: 220, width: 26, height: 22, type: "pigeon", vx: 0.95, vy: 0, minX: 2740, maxX: 2910, facing: 1 },
-      { id: "l1_e_anteater1", x: 3020, y: 334, width: 30, height: 26, type: "anteater", vx: 0.65, vy: 0, minX: 2960, maxX: 3120, facing: 1 },
-      { id: "l1_e_frog2", x: 3310, y: 494, width: 26, height: 24, type: "frog", vx: 0.75, vy: 0, minX: 3260, maxX: 3420, facing: 1 }
+      // Aerial woodland critters patrolling open bays between pillars
+      { id: "l1_e_pigeon1", x: 685, y: 200, width: 26, height: 22, type: "pigeon", vx: 1.2, vy: 0, minX: 620, maxX: 810, facing: 1 },
+      { id: "l1_e_flyer1", x: 1380, y: 220, width: 26, height: 22, type: "flyer", vx: -1.3, vy: 0, minX: 1290, maxX: 1495, facing: -1 },
+      { id: "l1_e_pigeon2", x: 2065, y: 220, width: 26, height: 22, type: "pigeon", vx: 1.4, vy: 0, minX: 1980, maxX: 2190, facing: 1 },
+      { id: "l1_e_flyer2", x: 2770, y: 500, width: 26, height: 22, type: "flyer", vx: -1.4, vy: 0, minX: 2690, maxX: 2885, facing: -1 },
+      { id: "l1_e_pigeon3", x: 3470, y: 455, width: 26, height: 22, type: "pigeon", vx: 1.5, vy: 0, minX: 3370, maxX: 3590, facing: 1 },
+      { id: "l1_e_flyer3", x: 4160, y: 240, width: 26, height: 22, type: "flyer", vx: -1.5, vy: 0, minX: 4075, maxX: 4290, facing: -1 }
     ],
-    parTime: 65,
-    threeStarScore: 6500
+    parTime: 55,
+    threeStarScore: 7000
   },
   {
     id: 2,
-    title: "2. Crystal Caverns: The Towering Ascent",
+    title: "2. Crystal Cavern: Glowing Pillars & Pipes",
     worldNumber: 1,
     worldName: "Emerald Woodlands & Caverns",
-    gameplayType: "terrain",
-    category: "classic",
-    description: "Scale the towering crystalline peaks! Navigate 5 vertical layers of sheer cliff faces, ride crystal elevator shafts, solve scalable switchbacks, and conquer the sky summit.",
-    worldWidth: 4000,
-    worldHeight: 880,
+    gameplayType: "rocketeer",
+    category: "rocketeer",
+    description: "Blast off from the cavern ledge on your jetpack with nowhere to land! Weave around glowing crystal monolith pillars and cobalt steel pipe gates extending from ceiling and floor—solve math problems mid-air to refuel!",
+    worldWidth: 5200,
+    worldHeight: 700,
     theme: THEMES.cavern,
-    playerStart: { x: 80, y: 760 },
-    goal: { x: 3880, y: 220, width: 44, height: 60 },
-    checkpoints: [
-      { x: 1360, y: 200, width: 30, height: 40, activated: false },
-      { x: 2560, y: 340, width: 30, height: 40, activated: false }
-    ],
+    playerStart: { x: 80, y: 440 },
+    startWithJetpack: true,
+    educationalMathRefuel: true,
+    mathDifficulty: "medium",
+    jetpackDrainRate: 26,
+    goal: { x: 5055, y: 340, width: 44, height: 60 },
+    checkpoints: [],
     platforms: [
-      // ==========================================
-      // LAYER 1: The Cavern Floor & The Great Obsidian Pillar (x: 0 to 800)
-      // ==========================================
-      { id: "l2_start_floor", x: 0, y: 800, width: 340, height: 80, type: "solid" },
-      { id: "l2_step1", x: 380, y: 750, width: 90, height: 130, type: "solid" },
-      { id: "l2_step2", x: 500, y: 690, width: 90, height: 190, type: "solid" },
-      // The towering 340px Obsidian Wall
-      { id: "l2_wall_base", x: 630, y: 460, width: 140, height: 420, type: "solid" },
-      // Scalable switchback nooks and ledges to conquer the wall
-      { id: "l2_spring_alcove", x: 420, y: 840, width: 110, height: 40, type: "solid" },
-      { id: "l2_spring1", x: 450, y: 824, width: 44, height: 16, type: "bouncy" },
-      { id: "l2_climb_ledge1", x: 520, y: 580, width: 80, height: 14, type: "one-way" },
-      { id: "l2_climb_ledge2", x: 430, y: 500, width: 80, height: 14, type: "one-way" },
-      // Secret Golden Acorn underhang ledge
-      { id: "l2_secret_ledge1", x: 240, y: 620, width: 70, height: 16, type: "one-way" },
-
-      // ==========================================
-      // LAYER 2: Vertical Crystal Elevator Shaft & Spire Ascent (x: 800 to 1600)
-      // ==========================================
-      // Vertical crystal elevator gliding up the sheer mountain shaft
-      { id: "l2_elev1", x: 840, y: 620, width: 90, height: 18, type: "solid", startX: 840, startY: 620, distanceX: 0, distanceY: -260, speed: 1.5, vx: 0, vy: -1.5 },
-      // Ascending crumbling crystal stepping stones up the cliff
-      { id: "l2_crumb1", x: 990, y: 340, width: 65, height: 18, type: "crumbling" },
-      { id: "l2_crumb2", x: 1090, y: 300, width: 65, height: 18, type: "crumbling" },
-      { id: "l2_crumb3", x: 1190, y: 260, width: 65, height: 18, type: "crumbling" },
-      // Lower safety net terrace with launch geode
-      { id: "l2_safety_terrace1", x: 960, y: 560, width: 220, height: 24, type: "solid" },
-      { id: "l2_safety_spring1", x: 1120, y: 544, width: 44, height: 16, type: "bouncy" },
-      // High Spire Terrace (Checkpoint 1)
-      { id: "l2_spire_plat", x: 1300, y: 240, width: 220, height: 30, type: "solid" },
-
-      // ==========================================
-      // LAYER 3: Hanging Stalactite Bridges & Deep Echo Grotto (x: 1550 to 2400)
-      // ==========================================
-      // High suspended bridges across the abyss
-      { id: "l2_stalactite1", x: 1580, y: 260, width: 110, height: 20, type: "one-way" },
-      { id: "l2_stalactite2", x: 1750, y: 220, width: 120, height: 20, type: "solid" },
-      { id: "l2_stalactite3", x: 1940, y: 200, width: 110, height: 20, type: "one-way" },
-      { id: "l2_stalactite4", x: 2120, y: 240, width: 120, height: 22, type: "solid" },
-      { id: "l2_stalactite_drop", x: 2300, y: 320, width: 90, height: 18, type: "one-way" },
-      // Deep Echo Grotto stepping stones across the crystal pool
-      { id: "l2_pool_stone1", x: 1740, y: 780, width: 60, height: 24, type: "solid" },
-      { id: "l2_pool_stone2", x: 1880, y: 760, width: 70, height: 24, type: "solid" },
-      { id: "l2_pool_stone3", x: 2030, y: 760, width: 80, height: 24, type: "solid" },
-      { id: "l2_pool_stone4", x: 2180, y: 780, width: 60, height: 24, type: "solid" },
-      // Grotto ascent spring and transit ledge back to high bridges
-      { id: "l2_grotto_spring", x: 2240, y: 764, width: 44, height: 16, type: "bouncy" },
-      { id: "l2_mid_ledge1", x: 2200, y: 540, width: 140, height: 24, type: "solid" },
-      { id: "l2_mid_spring", x: 2280, y: 524, width: 44, height: 16, type: "bouncy" },
-
-      // ==========================================
-      // LAYER 4: 3-Tier Switchback Fortress (x: 2400 to 3250)
-      // ==========================================
-      // Tier 1: Lower Entry Terrace
-      { id: "l2_fort_tier1", x: 2420, y: 540, width: 240, height: 24, type: "solid" },
-      // Moving Ferry to Rock Buttress
-      { id: "l2_fort_ferry", x: 2690, y: 520, width: 90, height: 18, type: "solid", startX: 2690, startY: 520, distanceX: 160, distanceY: 0, speed: 1.4, vx: 1.4, vy: 0 },
-      { id: "l2_buttress1", x: 2880, y: 520, width: 80, height: 200, type: "solid" },
-      // Vertical one-way ladders to Tier 2
-      { id: "l2_ladder1", x: 2890, y: 440, width: 60, height: 14, type: "one-way" },
-      { id: "l2_ladder2", x: 2890, y: 360, width: 60, height: 14, type: "one-way" },
-      // Tier 2: Mid Fortress Gallery (Checkpoint 2)
-      { id: "l2_fort_tier2", x: 2520, y: 380, width: 340, height: 24, type: "solid" },
-      // Vertical Elevator to Tier 3
-      { id: "l2_elev2", x: 2450, y: 360, width: 80, height: 16, type: "solid", startX: 2450, startY: 360, distanceX: 0, distanceY: -180, speed: 1.4, vx: 0, vy: -1.4 },
-      // Tier 3: High Lookout & Jetpack Roost
-      { id: "l2_fort_tier3", x: 2540, y: 200, width: 280, height: 24, type: "solid" },
-      { id: "l2_roost_perch", x: 2860, y: 160, width: 90, height: 16, type: "one-way" },
-
-      // ==========================================
-      // LAYER 5: Grand Sky Pinnacle Summit (x: 3100 to 4000)
-      // ==========================================
-      // LAYER 5: Grand Sky Pinnacle Summit (x: 3100 to 4000)
-      // ==========================================
-      // Stepped mountain monoliths with open cavern underpass below!
-      { id: "l2_summit_step1", x: 3150, y: 360, width: 100, height: 160, type: "solid" },
-      { id: "l2_summit_step2", x: 3290, y: 280, width: 110, height: 240, type: "solid" },
-      { id: "l2_summit_step3", x: 3440, y: 200, width: 120, height: 320, type: "solid" },
-      // Highest Sky Needle
-      { id: "l2_sky_needle", x: 3580, y: 140, width: 70, height: 20, type: "one-way" },
-      // Suspended crumbling arch
-      { id: "l2_summit_crumb1", x: 3670, y: 170, width: 60, height: 16, type: "crumbling" },
-      // Lower Valley Below Pinnacle with rescue spring (wide continuous underpass under monoliths)
-      { id: "l2_summit_crumb2", x: 3750, y: 200, width: 60, height: 16, type: "crumbling" },
-      // Goal Peak
-      { id: "l2_summit_goal_base", x: 3830, y: 280, width: 170, height: 480, type: "solid" },
-      // Lower Valley Below Pinnacle with rescue spring (wide continuous underpass under monoliths)
-      { id: "l2_summit_lower", x: 3000, y: 680, width: 680, height: 120, type: "solid" },
-      { id: "l2_summit_valley_spring", x: 3600, y: 664, width: 48, height: 16, type: "bouncy" }
+      // Solid starting launch ledge (only safe ground at the start)
+      { id: "l2_edu_start_pad", x: 0, y: 480, width: 240, height: 220, type: "solid" },
+      // Solid finish crystal landing strip (nowhere to land in between!)
+      { id: "l2_edu_goal_pad", x: 4940, y: 400, width: 260, height: 300, type: "solid" }
     ],
     hazards: [
-      { id: "l2_chasm_spikes1", x: 770, y: 860, width: 560, height: 20, type: "spike" },
-      { id: "l2_crystal_pool", x: 1660, y: 840, width: 620, height: 20, type: "spike" }
+      // ZONE 1: Opening Crystal Monolith Dive -> Rising Pillar Climb (x: 490 -> 910)
+      { id: "l2_v2_crys_top_1", x: 490, y: 0, width: 78, height: 355, type: "crystal_pillar", anchor: "top" },
+      { id: "l2_v2_crys_bot_1", x: 830, y: 330, width: 78, height: 370, type: "crystal_pillar", anchor: "bottom" },
+
+      // ZONE 2: Upper-Mid Cobalt Pipe Gate (Window: y 155..350) + Deep Crystal Weave (x: 1170 -> 1930)
+      { id: "l2_v2_pipe_gate1_top", x: 1170, y: 0, width: 70, height: 155, type: "pipe", anchor: "top" },
+      { id: "l2_v2_pipe_gate1_bot", x: 1170, y: 350, width: 70, height: 350, type: "pipe", anchor: "bottom" },
+      { id: "l2_v2_crys_top_2", x: 1510, y: 0, width: 80, height: 395, type: "crystal_pillar", anchor: "top" },
+      { id: "l2_v2_crys_bot_2", x: 1850, y: 295, width: 80, height: 405, type: "crystal_pillar", anchor: "bottom" },
+
+      // ZONE 3: Low Crystal Gate (Window: y 340..535) + Cobalt Pipe Switchback (x: 2200 -> 2960)
+      { id: "l2_v2_crys_gate2_top", x: 2200, y: 0, width: 76, height: 340, type: "crystal_pillar", anchor: "top" },
+      { id: "l2_v2_crys_gate2_bot", x: 2200, y: 535, width: 76, height: 165, type: "crystal_pillar", anchor: "bottom" },
+      { id: "l2_v2_pipe_bot_2", x: 2560, y: 310, width: 72, height: 390, type: "pipe", anchor: "bottom" },
+      { id: "l2_v2_pipe_top_2", x: 2890, y: 0, width: 72, height: 385, type: "pipe", anchor: "top" },
+
+      // ZONE 4: High Cobalt Pipe Gate (Window: y 145..335) + Tall Crystal Columns (x: 3230 -> 4000)
+      { id: "l2_v2_pipe_gate3_top", x: 3230, y: 0, width: 70, height: 145, type: "pipe", anchor: "top" },
+      { id: "l2_v2_pipe_gate3_bot", x: 3230, y: 335, width: 70, height: 365, type: "pipe", anchor: "bottom" },
+      { id: "l2_v2_crys_top_3", x: 3580, y: 0, width: 80, height: 390, type: "crystal_pillar", anchor: "top" },
+      { id: "l2_v2_crys_bot_3", x: 3920, y: 300, width: 80, height: 400, type: "crystal_pillar", anchor: "bottom" },
+
+      // ZONE 5: Center Crystal Gate (Window: y 255..445) + Final Cobalt Pipe Swoop (x: 4270 -> 4690)
+      { id: "l2_v2_crys_gate4_top", x: 4270, y: 0, width: 76, height: 255, type: "crystal_pillar", anchor: "top" },
+      { id: "l2_v2_crys_gate4_bot", x: 4270, y: 445, width: 76, height: 255, type: "crystal_pillar", anchor: "bottom" },
+      { id: "l2_v2_pipe_top_4", x: 4610, y: 0, width: 72, height: 355, type: "pipe", anchor: "top" }
     ],
     collectibles: [
-      // 3 Golden Acorns hidden at scalable secrets
-      { id: "l2_acorn1", x: 260, y: 560, width: 26, height: 26, type: "acorn", value: 1500 },
-      { id: "l2_acorn2", x: 2060, y: 710, width: 26, height: 26, type: "acorn", value: 1500 },
-      { id: "l2_acorn3", x: 3600, y: 90, width: 26, height: 26, type: "acorn", value: 1500 },
+      // 3 Golden Acorns in exciting deep/high slalom pockets
+      { id: "l2_acorn1", x: 1537, y: 540, width: 26, height: 26, type: "acorn", value: 1500 },
+      { id: "l2_acorn2", x: 2582, y: 120, width: 26, height: 26, type: "acorn", value: 1500 },
+      { id: "l2_acorn3", x: 3947, y: 115, width: 26, height: 26, type: "acorn", value: 1500 },
 
-      // Layer 1: Starting Floor & Wall Climb
-      { id: "l2_c1", x: 160, y: 750, width: 20, height: 20, type: "coin", value: 100 },
-      { id: "l2_c2", x: 240, y: 730, width: 20, height: 20, type: "coin", value: 100 },
-      { id: "l2_g1", x: 530, y: 630, width: 24, height: 24, type: "gem", value: 500 },
+      // Guiding flight arcs across all 5 zones
+      { id: "l2_c1", x: 335, y: 445, width: 20, height: 20, type: "coin", value: 100 },
+      { id: "l2_c2", x: 519, y: 455, width: 20, height: 20, type: "coin", value: 100 },
+      { id: "l2_c3", x: 685, y: 335, width: 20, height: 20, type: "coin", value: 100 },
+      { id: "l2_g1", x: 857, y: 215, width: 24, height: 24, type: "gem", value: 500 },
+      { id: "l2_c4", x: 1020, y: 240, width: 20, height: 20, type: "coin", value: 100 },
 
-      // Layer 2: Elevator Shaft & Spire
-      { id: "l2_c3", x: 880, y: 310, width: 20, height: 20, type: "coin", value: 100 },
-      { id: "l2_c4", x: 1020, y: 280, width: 20, height: 20, type: "coin", value: 100 },
-      { id: "l2_c5", x: 1120, y: 240, width: 20, height: 20, type: "coin", value: 100 },
-      { id: "l2_g2", x: 1440, y: 180, width: 24, height: 24, type: "gem", value: 500 },
+      { id: "l2_g2", x: 1193, y: 242, width: 24, height: 24, type: "gem", value: 500 },
+      { id: "l2_c5", x: 1365, y: 390, width: 20, height: 20, type: "coin", value: 100 },
+      { id: "l2_c6", x: 1540, y: 475, width: 20, height: 20, type: "coin", value: 100 },
+      { id: "l2_c7", x: 1705, y: 340, width: 20, height: 20, type: "coin", value: 100 },
+      { id: "l2_c8", x: 1880, y: 195, width: 20, height: 20, type: "coin", value: 100 },
 
-      // Layer 3: High Stalactite Bridges & Echo Grotto
-      { id: "l2_power_jump", x: 1800, y: 170, width: 24, height: 24, type: "powerup_jump", value: 400 },
-      { id: "l2_c6", x: 1630, y: 210, width: 20, height: 20, type: "coin", value: 100 },
-      { id: "l2_c7", x: 1890, y: 160, width: 20, height: 20, type: "coin", value: 100 },
-      { id: "l2_c8", x: 2180, y: 190, width: 20, height: 20, type: "coin", value: 100 },
-      { id: "l2_c9", x: 1760, y: 720, width: 20, height: 20, type: "coin", value: 100 },
-      { id: "l2_c10", x: 1910, y: 700, width: 20, height: 20, type: "coin", value: 100 },
+      { id: "l2_c9", x: 2055, y: 340, width: 20, height: 20, type: "coin", value: 100 },
+      { id: "l2_g3", x: 2226, y: 428, width: 24, height: 24, type: "gem", value: 500 },
+      { id: "l2_c10", x: 2410, y: 300, width: 20, height: 20, type: "coin", value: 100 },
+      { id: "l2_c11", x: 2586, y: 205, width: 20, height: 20, type: "coin", value: 100 },
+      { id: "l2_c12", x: 2750, y: 360, width: 20, height: 20, type: "coin", value: 100 },
+      { id: "l2_g4", x: 2914, y: 480, width: 24, height: 24, type: "gem", value: 500 },
 
-      // Layer 4: Fortress Switchbacks & Jetpack Roost
-      { id: "l2_c11", x: 2600, y: 480, width: 20, height: 20, type: "coin", value: 100 },
-      { id: "l2_c12", x: 2780, y: 460, width: 20, height: 20, type: "coin", value: 100 },
-      { id: "l2_g3", x: 2700, y: 330, width: 24, height: 24, type: "gem", value: 500 },
-      { id: "l2_c13", x: 2640, y: 150, width: 20, height: 20, type: "coin", value: 100 },
-      { id: "l2_c14", x: 2780, y: 150, width: 20, height: 20, type: "coin", value: 100 },
-      { id: "l2_jetpack", x: 2890, y: 110, width: 28, height: 28, type: "jetpack", value: 1000 },
-      { id: "l2_fuel1", x: 3040, y: 160, width: 22, height: 22, type: "jetpack_fuel", value: 200 },
+      { id: "l2_c13", x: 3085, y: 340, width: 20, height: 20, type: "coin", value: 100 },
+      { id: "l2_g5", x: 3253, y: 228, width: 24, height: 24, type: "gem", value: 500 },
+      { id: "l2_c14", x: 3430, y: 375, width: 20, height: 20, type: "coin", value: 100 },
+      { id: "l2_c15", x: 3610, y: 490, width: 20, height: 20, type: "coin", value: 100 },
+      { id: "l2_c16", x: 3775, y: 340, width: 20, height: 20, type: "coin", value: 100 },
+      { id: "l2_c17", x: 3950, y: 205, width: 20, height: 20, type: "coin", value: 100 },
 
-      // Layer 5: Grand Sky Pinnacle Summit (Coins positioned in open underpass under monoliths!)
-      { id: "l2_c15", x: 3200, y: 640, width: 20, height: 20, type: "coin", value: 100 },
-      { id: "l2_c16", x: 3340, y: 640, width: 20, height: 20, type: "coin", value: 100 },
-      { id: "l2_c17", x: 3480, y: 640, width: 20, height: 20, type: "coin", value: 100 },
-      { id: "l2_c18", x: 3840, y: 230, width: 20, height: 20, type: "coin", value: 100 },
-      { id: "l2_g4", x: 3890, y: 150, width: 24, height: 24, type: "gem", value: 500 },
-      { id: "l2_c19", x: 3940, y: 230, width: 20, height: 20, type: "coin", value: 100 }
+      { id: "l2_g6", x: 4296, y: 340, width: 24, height: 24, type: "gem", value: 500 },
+      { id: "l2_c18", x: 4465, y: 435, width: 20, height: 20, type: "coin", value: 100 },
+      { id: "l2_c19", x: 4636, y: 455, width: 20, height: 20, type: "coin", value: 100 },
+      { id: "l2_c20", x: 4820, y: 365, width: 20, height: 20, type: "coin", value: 100 }
     ],
     enemies: [
-      { id: "l2_e_slime1", x: 200, y: 776, width: 28, height: 24, type: "slime", vx: 0.65, vy: 0, minX: 120, maxX: 300, facing: 1 },
-      { id: "l2_e_frog1", x: 680, y: 434, width: 26, height: 24, type: "frog", vx: 0.7, vy: 0, minX: 640, maxX: 750, facing: 1 },
-      { id: "l2_e_flyer1", x: 920, y: 220, width: 26, height: 22, type: "flyer", vx: 1.1, vy: 0, minX: 860, maxX: 1040, facing: 1 },
-      { id: "l2_e_slime2", x: 1000, y: 536, width: 28, height: 24, type: "slime", vx: 0.6, vy: 0, minX: 970, maxX: 1080, facing: -1 },
-      { id: "l2_e_pigeon1", x: 1780, y: 140, width: 26, height: 22, type: "pigeon", vx: 0.9, vy: 0, minX: 1700, maxX: 1860, facing: -1 },
-      { id: "l2_e_frog2", x: 1890, y: 734, width: 26, height: 24, type: "frog", vx: 0.7, vy: 0, minX: 1850, maxX: 1960, facing: 1 },
-      { id: "l2_e_hedge1", x: 2480, y: 514, width: 26, height: 24, type: "hedgehog", vx: 0.75, vy: 0, minX: 2440, maxX: 2600, facing: 1 },
-      { id: "l2_e_anteater1", x: 2760, y: 354, width: 30, height: 26, type: "anteater", vx: 0.7, vy: 0, minX: 2680, maxX: 2820, facing: -1 },
-      { id: "l2_e_pigeon2", x: 2720, y: 100, width: 26, height: 22, type: "pigeon", vx: 0.95, vy: 0, minX: 2600, maxX: 2800, facing: 1 },
-      { id: "l2_e_frog3", x: 3340, y: 254, width: 26, height: 24, type: "frog", vx: 0.75, vy: 0, minX: 3300, maxX: 3390, facing: 1 },
-      { id: "l2_e_flyer2", x: 3620, y: 120, width: 26, height: 22, type: "flyer", vx: 1.2, vy: 0, minX: 3520, maxX: 3720, facing: -1 },
-      { id: "l2_e_slime3", x: 3850, y: 256, width: 28, height: 24, type: "slime", vx: 0.6, vy: 0, minX: 3830, maxX: 3950, facing: -1 }
+      // Cavern bats & flyers patrolling open bays between crystal pillars & pipes
+      { id: "l2_e_bat1", x: 680, y: 205, width: 28, height: 24, type: "crystal_bat", vx: 1.4, vy: 0, minX: 600, maxX: 790, facing: 1 },
+      { id: "l2_e_flyer1", x: 1355, y: 225, width: 26, height: 22, type: "flyer", vx: -1.5, vy: 0, minX: 1275, maxX: 1465, facing: -1 },
+      { id: "l2_e_bat2", x: 2045, y: 205, width: 28, height: 24, type: "crystal_bat", vx: 1.5, vy: 0, minX: 1965, maxX: 2150, facing: 1 },
+      { id: "l2_e_flyer2", x: 2745, y: 500, width: 26, height: 22, type: "flyer", vx: -1.6, vy: 0, minX: 2665, maxX: 2845, facing: -1 },
+      { id: "l2_e_bat3", x: 3425, y: 215, width: 28, height: 24, type: "crystal_bat", vx: 1.6, vy: 0, minX: 3335, maxX: 3530, facing: 1 },
+      { id: "l2_e_flyer3", x: 4110, y: 495, width: 26, height: 22, type: "flyer", vx: -1.7, vy: 0, minX: 4035, maxX: 4225, facing: -1 },
+      { id: "l2_e_bat4", x: 4795, y: 220, width: 28, height: 24, type: "crystal_bat", vx: 1.7, vy: 0, minX: 4715, maxX: 4895, facing: 1 }
     ],
-    parTime: 75,
-    threeStarScore: 7000
+    parTime: 62,
+    threeStarScore: 8000
   },
   {
     id: 3,
