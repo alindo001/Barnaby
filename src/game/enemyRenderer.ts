@@ -708,8 +708,6 @@ export function drawEnemyFigure(
 
     // Fiery Ambient Glow
     ctx.save();
-    ctx.shadowColor = '#EA580C';
-    ctx.shadowBlur = 10;
 
     // Little Devil Magma Wings
     ctx.fillStyle = '#991B1B';
@@ -838,8 +836,6 @@ export function drawEnemyFigure(
 
     // Icy Aura Glow
     ctx.save();
-    ctx.shadowColor = '#38BDF8';
-    ctx.shadowBlur = 8;
 
     // Ice Horns (Left & Right)
     ctx.fillStyle = '#38BDF8';
@@ -951,8 +947,6 @@ export function drawEnemyFigure(
 
     // Bioluminescent Ambient Halo
     ctx.save();
-    ctx.shadowColor = '#22D3EE';
-    ctx.shadowBlur = 12;
 
     // 16 Radiating Venomous Needles / Spines
     const spineCount = 16;
@@ -1089,8 +1083,6 @@ export function drawEnemyFigure(
 
     // Glowing Crystal Resonance Aura
     ctx.save();
-    ctx.shadowColor = '#C084FC';
-    ctx.shadowBlur = 10;
 
     // 1. Heavy Crystalline Obsidian Legs
     const legWalk = Math.sin(animTime * 8) * 4;
@@ -1178,8 +1170,6 @@ export function drawEnemyFigure(
 
     // Glowing Cyan Visor Eye Slit
     ctx.fillStyle = '#00F0FF';
-    ctx.shadowColor = '#00F0FF';
-    ctx.shadowBlur = 8;
     ctx.fillRect(-3.5, -9.5, 7, 2.5);
 
     // 5. Heavy Crystal Fist
@@ -1207,8 +1197,6 @@ export function drawEnemyFigure(
     if (facing === -1) ctx.scale(-1, 1);
 
     ctx.save();
-    ctx.shadowColor = '#A855F7';
-    ctx.shadowBlur = 8;
 
     // Translucent Faceted Crystal Wings
     const wingY = flap * 7;
@@ -1259,8 +1247,6 @@ export function drawEnemyFigure(
 
     // Glowing Cyan Eyes
     ctx.fillStyle = '#22D3EE';
-    ctx.shadowColor = '#22D3EE';
-    ctx.shadowBlur = 6;
     ctx.beginPath();
     ctx.arc(-2, -1, 1.4, 0, Math.PI * 2);
     ctx.arc(2, -1, 1.4, 0, Math.PI * 2);
@@ -1281,8 +1267,6 @@ export function drawEnemyFigure(
     const tailSway = Math.sin(animTime * 4) * 2;
 
     ctx.save();
-    ctx.shadowColor = 'rgba(245, 158, 11, 0.4)';
-    ctx.shadowBlur = 6;
 
     // 6 Skittering Legs (Underneath body)
     ctx.strokeStyle = '#92400E';
@@ -1335,13 +1319,10 @@ export function drawEnemyFigure(
 
     // Glowing Desert Cyan Eyes
     ctx.fillStyle = '#06B6D4';
-    ctx.shadowColor = '#06B6D4';
-    ctx.shadowBlur = 4;
     ctx.beginPath();
     ctx.arc(6, 0, 1.3, 0, Math.PI * 2);
     ctx.arc(8, 2, 1.3, 0, Math.PI * 2);
     ctx.fill();
-    ctx.shadowBlur = 0;
 
     // Snapping Armored Pincers (Front Claws)
     ctx.strokeStyle = '#92400E';
@@ -1580,8 +1561,6 @@ export function drawEnemyProjectileFigure(
 
     // Glowing flame halo
     ctx.save();
-    ctx.shadowColor = '#EA580C';
-    ctx.shadowBlur = 12;
 
     // Outer flame tongues (3 curved trailing petals)
     ctx.fillStyle = '#EF4444';
@@ -1625,8 +1604,6 @@ export function drawEnemyProjectileFigure(
 
     // Frost aura glow
     ctx.save();
-    ctx.shadowColor = '#38BDF8';
-    ctx.shadowBlur = 10;
 
     // Packed snow gradient sphere
     const snowGrad = ctx.createRadialGradient(-r * 0.3, -r * 0.3, 1, 0, 0, r);
@@ -1672,8 +1649,6 @@ export function drawEnemyProjectileFigure(
     ctx.rotate(rot);
 
     ctx.save();
-    ctx.shadowColor = '#C084FC';
-    ctx.shadowBlur = 10;
 
     // Outer Faceted Crystal Prism (Diamond / Hexagon)
     ctx.fillStyle = '#C084FC';
@@ -1719,8 +1694,6 @@ export function drawEnemyProjectileFigure(
     ctx.rotate(spin);
 
     ctx.save();
-    ctx.shadowColor = '#F59E0B';
-    ctx.shadowBlur = 8;
 
     // Glowing Golden Sand Core
     const sandGrad = ctx.createRadialGradient(0, 0, 1, 0, 0, r);

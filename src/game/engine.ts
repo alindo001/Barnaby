@@ -886,11 +886,13 @@ export class GameEngine {
   public start() {
     this.lastTime = performance.now();
     const loop = (time: number) => {
-      const dt = Math.min(0.05, (time - this.lastTime) / 1000);
+      const dt = Math.min(0.05, Math.max(0, (time - this.lastTime) / 1000));
       this.lastTime = time;
 
-      this.update(dt);
-      this.render(dt);
+      if (!document.hidden) {
+        this.update(dt);
+        this.render(dt);
+      }
 
       this.animationFrameId = requestAnimationFrame(loop);
     };
@@ -1003,9 +1005,9 @@ export class GameEngine {
         this.camera.shakeTime -= dt;
       }
 
-      // Periodically sync stats & fuel to React HUD (~12fps)
+      // Periodically sync stats & fuel to React HUD (10Hz matches 0.1s timer display)
       this.hudUpdateTimer += dt;
-      if (this.hudUpdateTimer >= 0.08) {
+      if (this.hudUpdateTimer >= 0.1) {
         this.hudUpdateTimer = 0;
         this.notifyState();
       }

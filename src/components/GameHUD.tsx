@@ -8,7 +8,7 @@ interface GameHUDProps {
   onTogglePause: () => void;
 }
 
-export const GameHUD: React.FC<GameHUDProps> = ({
+export const GameHUD: React.FC<GameHUDProps> = React.memo(({
   stats,
   isPaused,
   onTogglePause
@@ -49,7 +49,7 @@ export const GameHUD: React.FC<GameHUDProps> = ({
       >
         {/* Top-Left: Small Timer, Score & Acorns */}
         <div className="flex flex-col gap-1 pointer-events-auto">
-          <div className="bg-slate-900/80 backdrop-blur-md px-2.5 py-1.5 rounded-xl border border-slate-700/60 shadow-lg text-white flex items-center gap-2.5 text-xs">
+          <div className="bg-slate-900/90 px-2.5 py-1.5 rounded-xl border border-slate-700/70 shadow-md text-white flex items-center gap-2.5 text-xs">
             {/* Timer */}
             <div className="flex items-center gap-1 font-mono font-bold text-emerald-300 shrink-0" title="Stage Timer">
               <Clock size={12} className="text-emerald-400" />
@@ -83,7 +83,7 @@ export const GameHUD: React.FC<GameHUDProps> = ({
               {stats.hasShield && (
                 <div
                   id="hud-shield-badge"
-                  className="flex items-center gap-1 bg-slate-900/80 backdrop-blur-md px-2 py-0.5 rounded-lg border border-cyan-400/50 text-[10px] font-bold text-cyan-300"
+                  className="flex items-center gap-1 bg-slate-900/90 px-2 py-0.5 rounded-lg border border-cyan-400/50 text-[10px] font-bold text-cyan-300"
                 >
                   <Shield size={11} className="text-cyan-400" />
                   <span>SHIELD</span>
@@ -92,7 +92,7 @@ export const GameHUD: React.FC<GameHUDProps> = ({
               {stats.magnetTimer !== undefined && stats.magnetTimer > 0 && (
                 <div
                   id="hud-magnet-badge"
-                  className="flex items-center gap-1 bg-slate-900/80 backdrop-blur-md px-2 py-0.5 rounded-lg border border-purple-400/60 text-[10px] font-bold text-purple-200 font-mono"
+                  className="flex items-center gap-1 bg-slate-900/90 px-2 py-0.5 rounded-lg border border-purple-400/60 text-[10px] font-bold text-purple-200 font-mono"
                 >
                   <span>🧲</span>
                   <span>{Math.ceil(stats.magnetTimer)}s</span>
@@ -107,7 +107,7 @@ export const GameHUD: React.FC<GameHUDProps> = ({
           <button
             id="btn-pause"
             onClick={onTogglePause}
-            className="w-10 h-10 flex items-center justify-center bg-slate-900/85 hover:bg-slate-800 active:scale-95 text-white rounded-xl border border-slate-700/70 shadow-lg backdrop-blur-md transition-all cursor-pointer"
+            className="w-10 h-10 flex items-center justify-center bg-slate-900/90 hover:bg-slate-800 active:scale-95 text-white rounded-xl border border-slate-700/70 shadow-md transition-transform cursor-pointer"
             title="Pause Game (P / Esc)"
             aria-label={isPaused ? 'Resume Game' : 'Pause Game'}
           >
@@ -126,17 +126,17 @@ export const GameHUD: React.FC<GameHUDProps> = ({
           className="absolute bottom-0 left-0 right-0 z-30 pointer-events-none select-none bg-slate-950/90 border-t border-slate-700/80 shadow-[0_-4px_20px_rgba(2,6,23,0.75)]"
         >
           <div className="relative w-full h-5 sm:h-6 bg-slate-900 overflow-hidden">
-            {/* Full-Width Fuel Fill */}
+            {/* Full-Width Fuel Fill (GPU-composited scaleX avoids layout reflow) */}
             <div
-              className={`h-full bg-gradient-to-r ${fuelBarClass} transition-all duration-75`}
-              style={{ width: `${fuelPct}%` }}
+              className={`w-full h-full bg-gradient-to-r ${fuelBarClass} origin-left will-change-transform`}
+              style={{ transform: `scaleX(${fuelPct / 100})` }}
             />
 
             {/* Subtle gloss highlight */}
             <div className="absolute inset-x-0 top-0 h-1/2 bg-white/10 pointer-events-none" />
 
             {/* Centered Overlay Label */}
-            <div className="absolute inset-0 flex items-center justify-between px-3 text-[10px] sm:text-xs font-mono font-black tracking-wider drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)]">
+            <div className="absolute inset-0 flex items-center justify-between px-3 text-[10px] sm:text-xs font-mono font-black tracking-wider">
               <div className={`flex items-center gap-1.5 ${fuelTextClass}`}>
                 <Rocket size={12} className={fuelPct > 0 ? 'text-white' : 'text-slate-400'} />
                 <span>FUEL</span>
@@ -148,4 +148,4 @@ export const GameHUD: React.FC<GameHUDProps> = ({
       )}
     </>
   );
-};
+});

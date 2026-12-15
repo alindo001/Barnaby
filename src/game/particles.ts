@@ -4,27 +4,39 @@ export class ParticleSystem {
   public particles: Particle[] = [];
   public popups: ScorePopup[] = [];
 
+  private readonly MAX_PARTICLES = 120;
+
   public update(dt: number) {
-    // Update particles
+    const scale = dt * 60;
+    // Update particles with O(1) swap-and-pop removal
     for (let i = this.particles.length - 1; i >= 0; i--) {
       const p = this.particles[i];
-      p.x += p.vx * dt * 60;
-      p.y += p.vy * dt * 60;
+      p.x += p.vx * scale;
+      p.y += p.vy * scale;
       if (p.gravity) {
-        p.vy += p.gravity * dt * 60;
+        p.vy += p.gravity * scale;
       }
       p.life += dt;
       p.alpha = Math.max(0, 1 - (p.life / p.maxLife));
 
       if (p.life >= p.maxLife) {
-        this.particles.splice(i, 1);
+        const last = this.particles.length - 1;
+        if (i !== last) {
+          this.particles[i] = this.particles[last];
+        }
+        this.particles.pop();
       }
+    }
+
+    // Hard cap particles so sustained jetpack thrust never stalls older mobile GPUs
+    if (this.particles.length > this.MAX_PARTICLES) {
+      this.particles.splice(0, this.particles.length - this.MAX_PARTICLES);
     }
 
     // Update score popups
     for (let i = this.popups.length - 1; i >= 0; i--) {
       const pop = this.popups[i];
-      pop.y -= 1.2 * dt * 60;
+      pop.y -= 1.2 * scale;
       pop.life += dt;
 
       if (pop.life >= pop.maxLife) {

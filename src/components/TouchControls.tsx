@@ -9,7 +9,7 @@ interface TouchControlsProps {
   onInput: (action: keyof InputState, value: boolean) => void;
 }
 
-export const TouchControls: React.FC<TouchControlsProps> = ({
+export const TouchControls: React.FC<TouchControlsProps> = React.memo(({
   hasJetpack,
   dpadSize = 'normal',
   touchOpacity = 0.75,
@@ -65,7 +65,7 @@ export const TouchControls: React.FC<TouchControlsProps> = ({
           onMouseUp={() => onInput('left', false)}
           onMouseLeave={() => onInput('left', false)}
           style={{ opacity: touchOpacity }}
-          className={`${currentSize.btnClass} bg-slate-900/70 active:bg-slate-700/90 backdrop-blur-md rounded-2xl border border-slate-600/60 flex items-center justify-center text-white shadow-2xl active:scale-95 transition-all touch-manipulation`}
+          className={`${currentSize.btnClass} bg-slate-900/85 active:bg-slate-700/95 rounded-2xl border border-slate-600/70 flex items-center justify-center text-white shadow-md active:scale-95 transition-transform touch-manipulation`}
           title="Move Left"
           aria-label="Move Left"
         >
@@ -80,7 +80,7 @@ export const TouchControls: React.FC<TouchControlsProps> = ({
           onMouseUp={() => onInput('right', false)}
           onMouseLeave={() => onInput('right', false)}
           style={{ opacity: touchOpacity }}
-          className={`${currentSize.btnClass} bg-slate-900/70 active:bg-slate-700/90 backdrop-blur-md rounded-2xl border border-slate-600/60 flex items-center justify-center text-white shadow-2xl active:scale-95 transition-all touch-manipulation`}
+          className={`${currentSize.btnClass} bg-slate-900/85 active:bg-slate-700/95 rounded-2xl border border-slate-600/70 flex items-center justify-center text-white shadow-md active:scale-95 transition-transform touch-manipulation`}
           title="Move Right"
           aria-label="Move Right"
         >
@@ -100,9 +100,9 @@ export const TouchControls: React.FC<TouchControlsProps> = ({
           style={{ opacity: touchOpacity }}
           className={`${currentSize.jumpClass} ${
             hasJetpack
-              ? 'bg-gradient-to-tr from-cyan-600 to-blue-500 border-cyan-300/60 shadow-cyan-500/20'
-              : 'bg-blue-600/85 border-blue-400/60'
-          } active:scale-95 backdrop-blur-md rounded-2xl border flex flex-col items-center justify-center text-white shadow-2xl transition-all touch-manipulation`}
+              ? 'bg-gradient-to-tr from-cyan-600 to-blue-500 border-cyan-300/70'
+              : 'bg-blue-600/90 border-blue-400/70'
+          } active:scale-95 rounded-2xl border flex flex-col items-center justify-center text-white shadow-md transition-transform touch-manipulation`}
           title="Jump / Fly"
           aria-label="Jump or Fly"
         >
@@ -114,4 +114,4 @@ export const TouchControls: React.FC<TouchControlsProps> = ({
       </div>
     </div>
   );
-};
+});

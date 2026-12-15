@@ -474,8 +474,14 @@ export class PhysicsEngine {
       if (h.speed && h.startX !== undefined && h.startY !== undefined) {
         if (h.distanceX) {
           h.x += (h.vx || 0) * fpsRatio;
-          if (h.x > h.startX + h.distanceX || h.x < h.startX) {
-            h.vx = -(h.vx || h.speed);
+          const minX = Math.min(h.startX, h.startX + h.distanceX);
+          const maxX = Math.max(h.startX, h.startX + h.distanceX);
+          if (h.x < minX) {
+            h.x = minX;
+            h.vx = Math.abs(h.vx || h.speed);
+          } else if (h.x > maxX) {
+            h.x = maxX;
+            h.vx = -Math.abs(h.vx || h.speed);
           }
         }
         if (h.distanceY) {
@@ -1447,6 +1453,7 @@ export class PhysicsEngine {
         h.type === 'tree' ||
         h.type === 'crystal_pillar' ||
         h.type === 'totem_pillar';
+      const isSaw = h.type === 'saw';
       const hitbox = isPillar
         ? {
             x: h.x + 4,
@@ -1454,7 +1461,14 @@ export class PhysicsEngine {
             width: Math.max(8, h.width - 8),
             height: Math.max(8, h.height - 8)
           }
-        : h;
+        : isSaw
+          ? {
+              x: h.x + 5,
+              y: h.y + 5,
+              width: Math.max(10, h.width - 10),
+              height: Math.max(10, h.height - 10)
+            }
+          : h;
 
       if (this.isOverlapping(player, hitbox)) {
         if (player.hasShield) {
@@ -1486,7 +1500,14 @@ export class PhysicsEngine {
   }
 
   private checkGoal(player: Player, goal: LevelData['goal'], onLevelComplete: () => void) {
-    if (this.isOverlapping(player, goal)) {
+    // Generous helipad landing zone matching the visual landing deck and vertical beacon beam
+    const landingZone = {
+      x: goal.x - 28,
+      y: goal.y - 26,
+      width: goal.width + 56,
+      height: goal.height + 26
+    };
+    if (this.isOverlapping(player, landingZone)) {
       onLevelComplete();
     }
   }

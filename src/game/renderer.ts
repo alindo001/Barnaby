@@ -62,39 +62,67 @@ export class GameRenderer {
     }
     ctx.translate(-Math.floor(camera.x + shakeOffsetX), -Math.floor(camera.y + shakeOffsetY));
 
-    // 3. Draw Checkpoints
+    const camLeft = camera.x / zoom - 160;
+    const camRight = (camera.x + viewWidth) / zoom + 160;
+
+    // 3. Draw Checkpoints (frustum culled)
     if (level.checkpoints) {
-      level.checkpoints.forEach(cp => this.drawCheckpoint(cp));
+      for (let i = 0; i < level.checkpoints.length; i++) {
+        const cp = level.checkpoints[i];
+        if (cp.x + cp.width >= camLeft && cp.x <= camRight) {
+          this.drawCheckpoint(cp);
+        }
+      }
     }
 
-    // 4. Draw Goal Flag / Portal
-    this.drawGoal(level.goal);
+    // 4. Draw Goal Helipad (frustum culled with wide margin for pad & beacon beam)
+    if (level.goal.x + level.goal.width + 100 >= camLeft && level.goal.x - 100 <= camRight) {
+      this.drawGoal(level.goal);
+    }
 
-    // 5. Draw Platforms (extend floor-anchored solid pads smoothly past bottom of tall mobile viewports)
-    level.platforms.forEach(p => {
+    // 5. Draw Platforms (frustum culled; extend floor-anchored solid pads smoothly past bottom of tall mobile viewports)
+    for (let i = 0; i < level.platforms.length; i++) {
+      const p = level.platforms[i];
+      if (p.x + p.width < camLeft || p.x > camRight) continue;
       if (p.type === 'solid' && p.y + p.height >= level.worldHeight - 8) {
         this.drawPlatform({ ...p, height: p.height + 600 }, level.theme);
       } else {
         this.drawPlatform(p, level.theme);
       }
-    });
+    }
 
-    // 6. Draw Hazards
-    level.hazards.forEach(h => this.drawHazard(h, level.theme, level.worldHeight));
+    // 6. Draw Hazards (frustum culled, accounting for horizontal travel span on moving saws)
+    for (let i = 0; i < level.hazards.length; i++) {
+      const h = level.hazards[i];
+      const hMinX = h.startX !== undefined && h.distanceX ? Math.min(h.x, h.startX, h.startX + h.distanceX) : h.x;
+      const hMaxX = (h.startX !== undefined && h.distanceX ? Math.max(h.x, h.startX, h.startX + h.distanceX) : h.x) + h.width;
+      if (hMaxX < camLeft || hMinX > camRight) continue;
+      this.drawHazard(h, level.theme, level.worldHeight);
+    }
 
-    // 7. Draw Collectibles
-    level.collectibles.forEach(c => {
-      if (!c.collected) this.drawCollectible(c);
-    });
+    // 7. Draw Collectibles (frustum culled)
+    for (let i = 0; i < level.collectibles.length; i++) {
+      const c = level.collectibles[i];
+      if (c.collected) continue;
+      if (c.x + c.width < camLeft || c.x > camRight) continue;
+      this.drawCollectible(c);
+    }
 
-    // 8. Draw Enemies
-    level.enemies.forEach(e => {
-      if (!e.isDead) this.drawEnemy(e);
-    });
+    // 8. Draw Enemies (frustum culled)
+    for (let i = 0; i < level.enemies.length; i++) {
+      const e = level.enemies[i];
+      if (e.isDead) continue;
+      if (e.x + e.width < camLeft || e.x > camRight) continue;
+      this.drawEnemy(e);
+    }
 
-    // 8.5 Draw Enemy Projectiles (ants, logs, stink clouds, honk waves)
+    // 8.5 Draw Enemy Projectiles (frustum culled)
     if (level.enemyProjectiles && level.enemyProjectiles.length > 0) {
-      level.enemyProjectiles.forEach(ep => this.drawEnemyProjectile(ep));
+      for (let i = 0; i < level.enemyProjectiles.length; i++) {
+        const ep = level.enemyProjectiles[i];
+        if (ep.x + ep.width < camLeft || ep.x > camRight) continue;
+        this.drawEnemyProjectile(ep);
+      }
     }
 
     // 9. Draw Player
@@ -102,11 +130,11 @@ export class GameRenderer {
       this.drawPlayer(player);
     }
 
-    // 12. Draw Particles
-    this.drawParticles(particles);
+    // 12. Draw Particles (frustum culled)
+    this.drawParticles(particles, camLeft, camRight);
 
-    // 13. Draw Floating Score Popups
-    this.drawPopups(popups);
+    // 13. Draw Floating Score Popups (frustum culled)
+    this.drawPopups(popups, camLeft, camRight);
 
     // Restore Camera Transform (returns to Screen Space)
     ctx.restore();
@@ -4914,6 +4942,34 @@ export class GameRenderer {
         this.drawTotemPillarObstacle(visualH, theme);
       }
     } else if (h.type === 'saw') {
+      // Draw subtle travel guide rail for moving saws so players can read their path ahead of time
+      if (h.speed && h.startX !== undefined && h.startY !== undefined && (h.distanceX || h.distanceY)) {
+        const halfW = h.width / 2;
+        const halfH = h.height / 2;
+        const x1 = h.startX + halfW;
+        const y1 = h.startY + halfH;
+        const x2 = h.startX + (h.distanceX || 0) + halfW;
+        const y2 = h.startY + (h.distanceY || 0) + halfH;
+
+        ctx.save();
+        ctx.strokeStyle = isNeon ? 'rgba(0, 240, 255, 0.35)' : 'rgba(226, 232, 240, 0.42)';
+        ctx.lineWidth = 3;
+        ctx.setLineDash([6, 6]);
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2, y2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Rail end-caps
+        ctx.fillStyle = isNeon ? '#00F0FF' : '#94A3B8';
+        ctx.beginPath();
+        ctx.arc(x1, y1, 4, 0, Math.PI * 2);
+        ctx.arc(x2, y2, 4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
       // Spinning Buzzsaw / Orbital Plasma Orb / Glacial Ice Chakram / Medieval Spiked Flail / Brass Clockwork Cog
       ctx.save();
       const cx = h.x + h.width / 2;
@@ -4925,11 +4981,15 @@ export class GameRenderer {
       ctx.rotate(rot);
 
       if (isSpace || isGlacier) {
-        ctx.shadowColor = '#38BDF8';
-        ctx.shadowBlur = 8;
+        ctx.fillStyle = 'rgba(56, 189, 248, 0.22)';
+        ctx.beginPath();
+        ctx.arc(0, 0, r * 1.22, 0, Math.PI * 2);
+        ctx.fill();
       } else if (isCastle || isClockwork) {
-        ctx.shadowColor = '#F59E0B';
-        ctx.shadowBlur = 6;
+        ctx.fillStyle = 'rgba(245, 158, 11, 0.2)';
+        ctx.beginPath();
+        ctx.arc(0, 0, r * 1.2, 0, Math.PI * 2);
+        ctx.fill();
       }
 
       // Outer saw teeth
@@ -6123,43 +6183,169 @@ export class GameRenderer {
     const { ctx } = this;
     const cx = goal.x + goal.width / 2;
     const bottomY = goal.y + goal.height;
+    const t = this.gameTime;
+    const padWidth = 114;
+    const padLeft = cx - padWidth / 2;
+    const padHeight = 16;
+    const padTop = bottomY - padHeight;
 
-    // Portal Base
-    ctx.fillStyle = '#334155';
-    ctx.fillRect(goal.x - 4, bottomY - 6, goal.width + 8, 6);
+    ctx.save();
 
-    // Glowing Archway / Flagpole
-    const auraPulse = Math.sin(this.gameTime * 4) * 0.2 + 0.8;
-    ctx.strokeStyle = `rgba(251, 191, 36, ${auraPulse})`;
-    ctx.lineWidth = 4;
+    // 1. Soft upward holographic landing beam so players spot the finish from far away
+    const beamHeight = 148;
+    const beamGrad = ctx.createLinearGradient(cx, padTop - beamHeight, cx, padTop);
+    beamGrad.addColorStop(0, 'rgba(56, 189, 248, 0)');
+    beamGrad.addColorStop(0.55, 'rgba(56, 189, 248, 0.14)');
+    beamGrad.addColorStop(1, 'rgba(52, 211, 153, 0.34)');
+    ctx.fillStyle = beamGrad;
     ctx.beginPath();
-    ctx.arc(cx, goal.y + goal.height * 0.45, goal.width * 0.5, Math.PI, 0);
-    ctx.lineTo(cx + goal.width * 0.5, bottomY - 6);
-    ctx.lineTo(cx - goal.width * 0.5, bottomY - 6);
-    ctx.stroke();
-
-    // Portal Inner Energy Swirl
-    ctx.fillStyle = 'rgba(245, 158, 11, 0.2)';
-    ctx.beginPath();
-    ctx.arc(cx, goal.y + goal.height * 0.45, goal.width * 0.45, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Fluttering Victory Flag
-    const wave1 = Math.sin(this.gameTime * 6) * 4;
-    const wave2 = Math.cos(this.gameTime * 6) * 4;
-    ctx.fillStyle = '#F59E0B';
-    ctx.beginPath();
-    ctx.moveTo(cx, goal.y + 4);
-    ctx.lineTo(cx + 26 + wave1, goal.y + 14 + wave2);
-    ctx.lineTo(cx, goal.y + 24);
+    ctx.moveTo(padLeft + 18, padTop - beamHeight);
+    ctx.lineTo(padLeft + padWidth - 18, padTop - beamHeight);
+    ctx.lineTo(padLeft + padWidth - 6, padTop);
+    ctx.lineTo(padLeft + 6, padTop);
     ctx.closePath();
     ctx.fill();
 
-    // Golden Star icon on banner
-    ctx.fillStyle = '#FFFFFF';
+    // Animated descending landing chevrons inside the light beam
+    for (let i = 0; i < 3; i++) {
+      const cycle = ((t * 1.15 + i / 3) % 1);
+      const chevY = padTop - beamHeight + 24 + cycle * (beamHeight - 36);
+      const alpha = Math.sin(cycle * Math.PI) * 0.85;
+      ctx.strokeStyle = `rgba(110, 231, 183, ${alpha.toFixed(3)})`;
+      ctx.lineWidth = 3;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.beginPath();
+      ctx.moveTo(cx - 18, chevY - 7);
+      ctx.lineTo(cx, chevY + 4);
+      ctx.lineTo(cx + 18, chevY - 7);
+      ctx.stroke();
+    }
+
+    // 2. Side Control Beacon Mast with rotating strobe light on the right rear corner
+    const mastX = padLeft + padWidth - 10;
+    const mastTopY = padTop - 48;
+    ctx.fillStyle = '#475569';
+    ctx.fillRect(mastX - 3, mastTopY, 6, 48);
+    ctx.fillStyle = '#94A3B8';
+    ctx.fillRect(mastX - 1.5, mastTopY, 2, 48);
+    // Cross-arm lamp bracket
+    ctx.fillStyle = '#334155';
+    ctx.fillRect(mastX - 7, mastTopY + 8, 14, 4);
+
+    // Pulsing rotating beacon dome on top of mast (lightweight halo instead of shadowBlur)
+    const strobe = 0.55 + 0.45 * Math.sin(t * 7);
+    ctx.fillStyle = `rgba(52, 211, 153, ${(0.35 * strobe).toFixed(3)})`;
     ctx.beginPath();
-    ctx.arc(cx + 10, goal.y + 14, 3, 0, Math.PI * 2);
+    ctx.arc(mastX, mastTopY, 12, 0, Math.PI * 2);
     ctx.fill();
+    ctx.fillStyle = strobe > 0.72 ? '#A7F3D0' : '#10B981';
+    ctx.beginPath();
+    ctx.arc(mastX, mastTopY, 6, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Sweeping spotlight cone from beacon
+    const sweepAngle = Math.sin(t * 3.2) * 0.55 - Math.PI * 0.78;
+    ctx.save();
+    ctx.translate(mastX, mastTopY);
+    ctx.rotate(sweepAngle);
+    const coneGrad = ctx.createLinearGradient(0, 0, 42, 0);
+    coneGrad.addColorStop(0, 'rgba(167, 243, 208, 0.55)');
+    coneGrad.addColorStop(1, 'rgba(167, 243, 208, 0)');
+    ctx.fillStyle = coneGrad;
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(42, -10);
+    ctx.lineTo(42, 10);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+
+    // 3. Elevated Metallic Helipad Deck Base
+    // Heavy industrial support struts
+    ctx.fillStyle = '#1E293B';
+    ctx.fillRect(padLeft + 8, bottomY - 7, 14, 7);
+    ctx.fillRect(padLeft + padWidth - 22, bottomY - 7, 14, 7);
+
+    // Main steel landing slab
+    const deckGrad = ctx.createLinearGradient(padLeft, padTop, padLeft, bottomY);
+    deckGrad.addColorStop(0, '#475569');
+    deckGrad.addColorStop(0.45, '#334155');
+    deckGrad.addColorStop(1, '#0F172A');
+    ctx.fillStyle = deckGrad;
+    ctx.beginPath();
+    ctx.roundRect(padLeft, padTop, padWidth, padHeight - 2, 5);
+    ctx.fill();
+    ctx.strokeStyle = '#94A3B8';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    // Yellow/Black Hazard Caution Stripes along the front rim of the helipad
+    ctx.save();
+    ctx.beginPath();
+    ctx.roundRect(padLeft + 3, padTop + 8, padWidth - 6, 5, 2);
+    ctx.clip();
+    ctx.fillStyle = '#FACC15';
+    ctx.fillRect(padLeft + 3, padTop + 8, padWidth - 6, 5);
+    ctx.fillStyle = '#0F172A';
+    for (let sx = padLeft - 4; sx < padLeft + padWidth + 10; sx += 14) {
+      ctx.beginPath();
+      ctx.moveTo(sx, padTop + 13);
+      ctx.lineTo(sx + 6, padTop + 8);
+      ctx.lineTo(sx + 11, padTop + 8);
+      ctx.lineTo(sx + 5, padTop + 13);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.restore();
+
+    // Glowing top deck surface ring
+    ctx.fillStyle = '#1E293B';
+    ctx.beginPath();
+    ctx.ellipse(cx, padTop + 3, 40, 6.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#FACC15';
+    ctx.lineWidth = 2.2;
+    ctx.stroke();
+
+    // 4. Floating Holographic Helipad Target Emblem ("H" inside glowing ring) right above pad
+    const hoverY = padTop - 28 + Math.sin(t * 3.8) * 3.5;
+    ctx.fillStyle = 'rgba(250, 204, 21, 0.22)';
+    ctx.beginPath();
+    ctx.arc(cx, hoverY, 22, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+    ctx.strokeStyle = '#FACC15';
+    ctx.lineWidth = 2.6;
+    ctx.beginPath();
+    ctx.arc(cx, hoverY, 17, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Crisp bold "H" emblem
+    ctx.fillStyle = '#FEF08A';
+    ctx.font = '900 19px system-ui, -apple-system, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('H', cx, hoverY + 1);
+
+    // 5. Four Corner Runway Perimeter Lights (alternating emerald & amber pulse)
+    const lightPositions = [padLeft + 5, padLeft + 24, padLeft + padWidth - 24, padLeft + padWidth - 5];
+    lightPositions.forEach((lx, idx) => {
+      const lit = Math.sin(t * 6 + idx * 1.4) > 0;
+      ctx.fillStyle = lit ? '#34D399' : '#065F46';
+      ctx.beginPath();
+      ctx.arc(lx, padTop + 2, 3.2, 0, Math.PI * 2);
+      ctx.fill();
+      if (lit) {
+        ctx.fillStyle = '#D1FAE5';
+        ctx.beginPath();
+        ctx.arc(lx, padTop + 2, 1.3, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    });
+
+    ctx.restore();
   }
 
   private drawCheckpoint(cp: NonNullable<LevelData['checkpoints']>[0]) {
@@ -6333,58 +6519,60 @@ export class GameRenderer {
     }
   }
 
-  private drawParticles(particles: Particle[]) {
+  private drawParticles(particles: Particle[], camLeft: number, camRight: number) {
+    if (particles.length === 0) return;
     const { ctx } = this;
-    particles.forEach(p => {
-      ctx.save();
+    ctx.save();
+    for (let i = 0; i < particles.length; i++) {
+      const p = particles[i];
+      if (p.x < camLeft || p.x > camRight) continue;
       ctx.globalAlpha = p.alpha;
       ctx.fillStyle = p.color;
 
       if (p.shape === 'sparkle' || p.shape === 'star') {
         const s = p.size;
-        ctx.translate(p.x, p.y);
+        const px = p.x;
+        const py = p.y;
+        const s3 = s * 0.3;
         ctx.beginPath();
-        ctx.moveTo(0, -s);
-        ctx.lineTo(s * 0.3, -s * 0.3);
-        ctx.lineTo(s, 0);
-        ctx.lineTo(s * 0.3, s * 0.3);
-        ctx.lineTo(0, s);
-        ctx.lineTo(-s * 0.3, s * 0.3);
-        ctx.lineTo(-s, 0);
-        ctx.lineTo(-s * 0.3, -s * 0.3);
+        ctx.moveTo(px, py - s);
+        ctx.lineTo(px + s3, py - s3);
+        ctx.lineTo(px + s, py);
+        ctx.lineTo(px + s3, py + s3);
+        ctx.lineTo(px, py + s);
+        ctx.lineTo(px - s3, py + s3);
+        ctx.lineTo(px - s, py);
+        ctx.lineTo(px - s3, py - s3);
         ctx.closePath();
         ctx.fill();
       } else if (p.shape === 'square') {
-        ctx.fillRect(p.x - p.size / 2, p.y - p.size / 2, p.size, p.size);
+        const half = p.size * 0.5;
+        ctx.fillRect(p.x - half, p.y - half, p.size, p.size);
       } else {
-        // Circle
         ctx.beginPath();
-        ctx.arc(p.x, p.y, p.size / 2, 0, Math.PI * 2);
+        ctx.arc(p.x, p.y, p.size * 0.5, 0, Math.PI * 2);
         ctx.fill();
       }
-
-      ctx.restore();
-    });
+    }
+    ctx.restore();
   }
 
-  private drawPopups(popups: ScorePopup[]) {
+  private drawPopups(popups: ScorePopup[], camLeft: number, camRight: number) {
+    if (popups.length === 0) return;
     const { ctx } = this;
-    popups.forEach(pop => {
-      ctx.save();
+    ctx.save();
+    ctx.font = 'bold 15px sans-serif';
+    ctx.textAlign = 'center';
+    for (let i = 0; i < popups.length; i++) {
+      const pop = popups[i];
+      if (pop.x < camLeft || pop.x > camRight) continue;
       const alpha = Math.max(0, 1 - (pop.life / pop.maxLife));
       ctx.globalAlpha = alpha;
-      ctx.font = 'bold 15px sans-serif';
-      ctx.textAlign = 'center';
-      
-      // Text drop shadow
       ctx.fillStyle = '#000000';
       ctx.fillText(pop.text, pop.x + 1, pop.y + 1);
-
-      // Fore text
       ctx.fillStyle = pop.color;
       ctx.fillText(pop.text, pop.x, pop.y);
-
-      ctx.restore();
-    });
+    }
+    ctx.restore();
   }
 }

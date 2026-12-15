@@ -127,9 +127,9 @@ export default function App() {
     setCurrentLevel(engine.currentLevel);
 
     engine.setOnStateChange((newState, newStats) => {
-      setGameState(newState);
+      setGameState((prev) => (prev === newState ? prev : newState));
       setStats(newStats);
-      setCurrentLevel(engine.currentLevel);
+      setCurrentLevel((prev) => (prev === engine.currentLevel ? prev : engine.currentLevel));
     });
 
     // Resize Handler
@@ -393,7 +393,7 @@ export default function App() {
       )}
 
       {/* Menus / Overlays (Start, Pause, Level Cleared, Game Over, Victory) */}
-      {currentLevel && !stats.isTransitioning && (
+      {currentLevel && !stats.isTransitioning && gameState !== 'PLAYING' && gameState !== 'LEVEL_INTRO' && gameState !== 'MATH_CHALLENGE' && (
         <GameOverlay
           gameState={gameState}
           stats={stats}
