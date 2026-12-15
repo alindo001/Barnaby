@@ -1142,11 +1142,6 @@ export class GameEngine {
   }
 
   private getCameraZoom(): number {
-    const w = this.canvas.width || 800;
-    // Gently zoom out on narrow portrait mobile viewports so more upcoming obstacles are visible
-    if (w < 600) {
-      return Math.max(0.76, Math.min(1, w / 560));
-    }
     return 1;
   }
 
@@ -1156,11 +1151,11 @@ export class GameEngine {
       ? Math.sign(this.player.vx)
       : (this.player.facing || 1);
 
-    // Shift camera ahead in travel direction:
-    // Mobile: places character ~26% from trailing edge (~74% sightline ahead)
+    // Shift camera ahead in travel direction without zooming out:
+    // Mobile: places character ~25% from trailing edge (~75% sightline ahead)
     // Desktop: places character ~34% from trailing edge (~66% sightline ahead)
     const baseOffset = isCompactViewport
-      ? travelDir * (viewWorldW * 0.24)
+      ? travelDir * (viewWorldW * 0.25)
       : travelDir * Math.min(200, viewWorldW * 0.16);
     const velocityLead = Math.max(-45, Math.min(45, this.player.vx * 8));
     return baseOffset + velocityLead;
@@ -1169,16 +1164,15 @@ export class GameEngine {
   private clampCameraPosition(camX: number, camY: number, viewWorldW: number, viewWorldH: number): { x: number; y: number } {
     let clampedX: number;
     if (this.currentLevel.worldWidth <= viewWorldW) {
-      clampedX = (this.currentLevel.worldWidth - viewWorldW) / 2;
+      clampedX = 0;
     } else {
       clampedX = Math.max(0, Math.min(this.currentLevel.worldWidth - viewWorldW, camX));
     }
 
     let clampedY: number;
     if (this.currentLevel.worldHeight <= viewWorldH) {
-      // On tall portrait mobile screens, place the flight corridor cleanly above bottom touch controls
-      const extraH = viewWorldH - this.currentLevel.worldHeight;
-      clampedY = -Math.min(42, extraH * 0.22);
+      // Keep top of world flush with top of screen so outer map edges are never exposed
+      clampedY = 0;
     } else {
       clampedY = Math.max(0, Math.min(this.currentLevel.worldHeight - viewWorldH, camY));
     }

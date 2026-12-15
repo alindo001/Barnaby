@@ -70,11 +70,17 @@ export class GameRenderer {
     // 4. Draw Goal Flag / Portal
     this.drawGoal(level.goal);
 
-    // 5. Draw Platforms
-    level.platforms.forEach(p => this.drawPlatform(p, level.theme));
+    // 5. Draw Platforms (extend floor-anchored solid pads smoothly past bottom of tall mobile viewports)
+    level.platforms.forEach(p => {
+      if (p.type === 'solid' && p.y + p.height >= level.worldHeight - 8) {
+        this.drawPlatform({ ...p, height: p.height + 600 }, level.theme);
+      } else {
+        this.drawPlatform(p, level.theme);
+      }
+    });
 
     // 6. Draw Hazards
-    level.hazards.forEach(h => this.drawHazard(h, level.theme));
+    level.hazards.forEach(h => this.drawHazard(h, level.theme, level.worldHeight));
 
     // 7. Draw Collectibles
     level.collectibles.forEach(c => {
@@ -4847,7 +4853,7 @@ export class GameRenderer {
     ctx.restore();
   }
 
-  private drawHazard(h: Hazard, theme?: LevelData['theme']) {
+  private drawHazard(h: Hazard, theme?: LevelData['theme'], worldHeight: number = 700) {
     const { ctx } = this;
     const isNeon = theme ? this.isNeonTheme(theme) : false;
     const isSpace = theme ? this.isSpaceTheme(theme) : false;
@@ -4881,14 +4887,32 @@ export class GameRenderer {
         const sx = h.x + i * spikeW;
         ctx.fillRect(sx + spikeW * 0.45, h.y + 2, 2, 4);
       }
-    } else if (h.type === 'pipe') {
-      this.drawPipeObstacle(h, theme);
-    } else if (h.type === 'tree') {
-      this.drawTreeObstacle(h, theme);
-    } else if (h.type === 'crystal_pillar') {
-      this.drawCrystalPillarObstacle(h, theme);
-    } else if (h.type === 'totem_pillar') {
-      this.drawTotemPillarObstacle(h, theme);
+    } else if (
+      h.type === 'pipe' ||
+      h.type === 'tree' ||
+      h.type === 'crystal_pillar' ||
+      h.type === 'totem_pillar'
+    ) {
+      // Visually extend anchored shafts past screen edges so cut-off pipe/pillar ends never show
+      const isTopAnchored = h.anchor === 'top' || (h.anchor !== 'bottom' && h.y <= 10);
+      const isBottomAnchored = h.anchor === 'bottom' || (!isTopAnchored && h.y + h.height >= worldHeight - 20);
+      const TOP_EXT = 320;
+      const BOT_EXT = 640;
+      const visualH: Hazard = isTopAnchored
+        ? { ...h, y: h.y - TOP_EXT, height: h.height + TOP_EXT }
+        : isBottomAnchored
+        ? { ...h, height: h.height + BOT_EXT }
+        : h;
+
+      if (h.type === 'pipe') {
+        this.drawPipeObstacle(visualH, theme);
+      } else if (h.type === 'tree') {
+        this.drawTreeObstacle(visualH, theme);
+      } else if (h.type === 'crystal_pillar') {
+        this.drawCrystalPillarObstacle(visualH, theme);
+      } else {
+        this.drawTotemPillarObstacle(visualH, theme);
+      }
     } else if (h.type === 'saw') {
       // Spinning Buzzsaw / Orbital Plasma Orb / Glacial Ice Chakram / Medieval Spiked Flail / Brass Clockwork Cog
       ctx.save();
@@ -5323,9 +5347,9 @@ export class GameRenderer {
       ctx.arc(cx + 2, crownCenterY + 6, 4.5, 0, Math.PI * 2);
       ctx.fill();
     } else {
-      const darkFoliage = isToxic ? '#1A2E05' : isSea ? '#9D174D' : isDesert ? '#14532D' : '#064E3B';
-      const midFoliage = isToxic ? '#65A30D' : isSea ? '#F472B6' : isDesert ? '#22C55E' : '#15803D';
-      const hiFoliage = isToxic ? '#D9F99D' : isSea ? '#FBCFE8' : isDesert ? '#FDE047' : '#4ADE80';
+      const darkFoliage = isToxic ? '#1A2E05' : isSea ? '#0C4A6E' : isDesert ? '#14532D' : '#064E3B';
+      const midFoliage = isToxic ? '#65A30D' : isSea ? '#0284C7' : isDesert ? '#22C55E' : '#15803D';
+      const hiFoliage = isToxic ? '#D9F99D' : isSea ? '#7DD3FC' : isDesert ? '#FDE047' : '#4ADE80';
 
       ctx.fillStyle = darkFoliage;
       ctx.strokeStyle = '#022C22';
@@ -5362,8 +5386,8 @@ export class GameRenderer {
     // Hazard tips along leading edge
     const thornTipY = isTop ? h.y + h.height : h.y;
     const thornBaseY = isTop ? h.y + h.height - 10 : h.y + 10;
-    ctx.fillStyle = isToxic || isFungal ? '#BEF264' : isSea ? '#22D3EE' : isDesert ? '#FBBF24' : '#F43F5E';
-    ctx.strokeStyle = isToxic || isFungal ? '#365314' : '#881337';
+    ctx.fillStyle = isToxic || isFungal ? '#BEF264' : isSea ? '#A5F3FC' : isDesert ? '#FBBF24' : '#F43F5E';
+    ctx.strokeStyle = isToxic || isFungal ? '#365314' : isSea ? '#075985' : '#881337';
     ctx.lineWidth = 1.5;
     for (let t = -1; t <= 1; t++) {
       const tx = cx + t * (h.width * 0.24);
